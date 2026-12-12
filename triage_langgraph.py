@@ -1,524 +1,257 @@
-from langgraph.graph import StateGraph, START, END
-from typing import Annotated, Literal, TypedDict
-import os
 import json
-import torch
-import csv
-import hashlib
-import random
+import time
+from typing import TypedDict
 
-from chromadb.config import Settings
-from langchain_chroma import Chroma
-from langchain_core.documents import Document
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from transformers import AutoModelForCausalLM, AutoTokenizer
-from prompt import CLASSIFICATION_PROMPT, HISTORY_CONTEXT_PROMPT, MISSING_INFO_PROMPT, NEXT_ACTION_PROMPT
+from langgraph.graph import END, START, StateGraph
+from pydantic import BaseModel, ConfigDict, Field
 
-MAX_INPUT_TOKENS = 8192  #40960 for qwen3 1.7b, for us, extreme case can be around 2500
-MAX_OUTPUT_TOKENS = 2048
-DEFAULT_MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "Qwen3-1.7B")
-
-TOPICS = [
-    "Policy / Contract",
-    "Claims / Damage",
-    "Billing / Payment",
-    "Technical / Online Access",
-    "Account / Customer Details",
-    "Product / Service Feedback",
-    "Other",
-]
-
-URGENCIES = ["Low", "Medium", "High"]
-
-ACTIONS = [
-    "Send standard FAQ or self-service link",
-    "Create or update a claim",
-    "Forward to billing team",
-    "Forward to technical support",
-    "Escalate to human supervisor"
-]
-
-class TicketDataset:
-    """
-    data loader and normalizer
-    """
-
-    def __init__(self, csv_path: str):
-        self.csv_path=csv_path
-
-    def normalize_text(self, value: str | None) -> str:
-        """
-        normalize line endings and trim edges without changing language/content
-        """
-        return (value or "").replace("\r\n", "\n").replace("\r", "\n").strip()
-
-    def load_ticket(self, include_history=False) -> list[dict]:
-        with open(self.csv_path, 'r', encoding='utf-8-sig', newline='') as f:
-            reader = csv.DictReader(f)
-            tickets = []
-            for record_id, row in enumerate(reader):
-                subject = self.normalize_text(row.get("subject"))
-                body = self.normalize_text(row.get("body"))
-
-                if subject or body:
-                    text = f"Subject: {subject}\nBody: {body}" 
-                else:
-                    text = ""
-
-                ticket = {
-                    'ticket_id': record_id,
-                    'text': text,
-                    'language': row.get("language") or "",
-                }
-                if include_history:
-                    ticket['priority'] = row.get('priority') or ''
-                    ticket['queue'] = row.get('queue') or ''
-                    ticket['type'] = row.get('type') or ''
-                    tags = []
-                    for column in row:
-                        if column.startswith('tag_') and row[column]:
-                            tags.append(row[column])
-                    ticket['tags'] = tags
-                tickets.append(ticket)
-        return tickets
+from monitoring import call_model
+from prompt import CLASSIFICATION_PROMPT, RESOLUTION_PROMPT
+from support_tools import (attempted_steps, find_active_incidents, match_incident_code,
+                           matches_symptoms, search_approved_kb, topics_for)
+from ticket_data import LABELS
 
 
-class TicketHistoryRAG:
-    """
-    the rag part,including:
-    1. prepare_history_documents: exclude evaluation IDs and randomly sample historical tickets.
-    2. build_retriever: build or reuse a Chroma index for the supplied historical documents.
-    """
-    def prepare_history_documents(self, tickets, excluded_ids, count=2000, seed=42):
-        history = []
-        for ticket in tickets:
-            if ticket['ticket_id'] not in excluded_ids and ticket['text'].strip(): #do not include blank and triage tickets
-                history.append(ticket)
+class Assessment(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    queue: str
+    priority: str
+    type: str
+    reason: str = Field(min_length=1, max_length=500)
 
-        sampled = random.Random(seed).sample(history, count)
-
-        documents = []
-        for ticket in sampled:
-            metadata = ticket.copy()
-            text = metadata.pop('text')
-            metadata['tags'] = json.dumps(metadata['tags'])
-            documents.append(Document(page_content=text, metadata=metadata))
-        return documents
-
-    def build_retriever(self, documents, embedding_model, top_k=3, cache_dir='.cache/triage_rag'):
-        if not documents:
-            raise ValueError('Historical documents must not be empty')
-        dtype = torch.float16 if torch.cuda.is_available() or torch.backends.mps.is_available() else torch.float32 #same as LocalLLM
-
-        embeddings = HuggingFaceEmbeddings(
-            model_name=embedding_model,
-            model_kwargs={'local_files_only': True, 'model_kwargs': {'dtype': dtype}},
-            encode_kwargs={'batch_size': 8, 'prompt': '', 'normalize_embeddings': True},
-            query_encode_kwargs={'prompt_name': 'query', 'normalize_embeddings': True},
-        )
-
-        chunks = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=100).split_documents(documents)
-        signature = json.dumps({'model': os.path.realpath(embedding_model),
-                                'encode': embeddings.encode_kwargs, 'query_encode': embeddings.query_encode_kwargs,
-                                'chunks': [doc.model_dump() for doc in chunks]}, sort_keys=True)
-        directory = os.path.join(cache_dir, hashlib.sha256(signature.encode()).hexdigest()[:16])
-        settings = Settings(anonymized_telemetry=False)
-        store = Chroma(collection_name='ticket_history', embedding_function=embeddings,
-                       persist_directory=directory, client_settings=settings)
-        if store._collection.count() != len(chunks):
-            store.delete_collection()
-            store = Chroma.from_documents(chunks, embeddings, collection_name='ticket_history',
-                                          persist_directory=directory, client_settings=settings,
-                                          ids=[str(i) for i in range(len(chunks))]) #vectorize creation
-        print(f'History: {len(documents)} tickets; index: {directory}')
-        return store.as_retriever(search_kwargs={'k': min(len(chunks), top_k * 8)})
-
-
-class TriageState(TypedDict):
-    ticket: dict
-    initial_assessment: dict
-    result: dict
-
-class InferenceLimitError(ValueError):
-    """Raised when input or output exceeds the token budget"""
-
-class ModelOutputError(ValueError):
-    """Raised when the model's output is invalid"""
-
-class LocalLLM:
-    """
-    loads a local LLM model, config model params, and generate JSON output from a prompt
-    The input and output token limit are checked.
-    """
-
-    def __init__(self, model_path=None, thinking=False):
-        self.thinking = thinking
-        model_path = os.path.expanduser(model_path or DEFAULT_MODEL_PATH)
-        if not os.path.isdir(model_path):
-            raise FileNotFoundError("Cannot find model folder: " + model_path)
-        with open(os.path.join(model_path, "config.json"), encoding="utf-8") as f:
-            model_type = json.load(f)["model_type"]
-        if model_type not in {"qwen3", "qwen3_5", "qwen3_5_text"}:
-            raise ValueError(f"Unsupported model type: {model_type}")
-        if not thinking:
-            temperature, top_p = 0.7, 0.8
-        elif model_type == "qwen3":
-            temperature, top_p = 0.6, 0.95
-        else:
-            temperature, top_p = 1.0, 0.95
-        self.generation_params = {
-            "temperature": temperature,
-            "top_p": top_p,
-            "top_k": 20,
-            "min_p": 0.0,
-            "repetition_penalty": 1.0,
-        }
-        if torch.backends.mps.is_available():
-            device = "mps"
-            dtype = torch.float16
-        elif torch.cuda.is_available():
-            device = "cuda"
-            dtype = torch.float16
-        else:
-            device = "cpu"
-            dtype = torch.float32
-        self.tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True)
-        self.model = AutoModelForCausalLM.from_pretrained(
-            model_path, local_files_only=True, dtype=dtype,
-        )
-        self.model.to(device)
-        self.model.eval()
-
-    def generate_json(self, messages: list[dict]) -> dict:
-        """Generate a response, remove thinking tokens, and parse a JSON object."""
-        inputs = self.tokenizer.apply_chat_template(
-            messages,
-            tokenize=True,
-            add_generation_prompt=True,
-            enable_thinking=self.thinking,
-            return_dict=True,
-            return_tensors="pt",
-        )
-        input_length = inputs["input_ids"].shape[1]
-        if input_length > MAX_INPUT_TOKENS:
-            raise InferenceLimitError("Input exceeds the token budget")
-
-        output_budget = 8192 if self.thinking else MAX_OUTPUT_TOKENS
-        with torch.inference_mode():
-            outputs = self.model.generate(
-                **inputs.to(self.model.device),
-                max_new_tokens=output_budget,
-                do_sample=True,
-                **self.generation_params,
-            )
-
-        answer_tokens = outputs[0, input_length:].tolist()
-        output_length = len(answer_tokens)
-        if self.thinking:
-            end_thinking_id = self.tokenizer.convert_tokens_to_ids("</think>")
-            if end_thinking_id not in answer_tokens:
-                if output_length >= output_budget:
-                    raise InferenceLimitError("Thinking did not finish within the output budget")
-                raise ModelOutputError("Thinking response is missing </think>")
-            answer_tokens = answer_tokens[answer_tokens.index(end_thinking_id) + 1:]
-
-        answer = self.tokenizer.decode(answer_tokens, skip_special_tokens=True).strip()
-        try:
-            result = json.loads(answer)
-        except json.JSONDecodeError as error:
-            if output_length >= output_budget:
-                raise InferenceLimitError("Final JSON did not finish within the output budget") from error
-            raise ModelOutputError("Final answer must be valid JSON") from error
-
-        if not isinstance(result, dict):
-            raise ModelOutputError("Model response must be a JSON object")
-        return result
 
 class TicketTriageAgent:
-    """
-    core class. It finishes all triage steps and is orchastrated by langgraph state graph.
-    """
-    def __init__(self, llm, retriever=None, rag_top_k=3):
+    """Only predict historical labels here. Approval is an execution decision."""
+
+    def __init__(self, llm, retriever=None, rag_top_k=3, seed=None):
         self.llm = llm
         self.retriever = retriever
         self.rag_top_k = rag_top_k
-        self.graph= self.build_graph()
+        self.seed = seed
 
-    def retrieve_history(self, text):
-        """return top-k history ticket with one truck per ticket_id"""
-        retrieved_chunks = self.retriever.invoke(text)
-        history = []
-        selected_ticket_ids = []
-
-        for chunk in retrieved_chunks:
-            ticket_id = chunk.metadata['ticket_id']
-            if ticket_id in selected_ticket_ids:
-                continue #avoid duplicate tickets
-
-            history_ticket = chunk.metadata.copy()
-            history_ticket['tags'] = json.loads(history_ticket['tags'])
-            history_ticket['text'] = chunk.page_content
-
-            history.append(history_ticket)
-            selected_ticket_ids.append(ticket_id)
+    def retrieve_history(self, ticket):
+        history = {}
+        for chunk in self.retriever.invoke(ticket["text"]):
+            ticket_id = chunk.metadata["ticket_id"]
+            if ticket_id == ticket["ticket_id"] or ticket_id in history:
+                continue
+            keys = ("ticket_id", "queue", "priority", "type", "language")
+            labels = {key: chunk.metadata[key] for key in keys if key in chunk.metadata}
+            history[ticket_id] = {"text": chunk.page_content, **labels}
             if len(history) == self.rag_top_k:
                 break
-        return history
-
-    def classify_and_prioritize(self, text: str, history=None) -> dict:
-        """
-        classify the topic, judge urgency and identify the next workflow branch
-        text: the ticket text to be classified and prioritized
-    returns:
-        history: a list of historical tickets retrieved for context
-        result: a dictionary containing the classification result
-        with keys 'topic', 'urgency', 'decision', and 'reason'
-        """
-        system = CLASSIFICATION_PROMPT
-        content = text
-        if history:
-            system += HISTORY_CONTEXT_PROMPT
-            #content = json.dumps({'ticket_text': text, 'retrieved_history': history}, ensure_ascii=False)
-            content = json.dumps({'retrieved_history': history,'ticket_text': text,}, ensure_ascii=False)
-        result = self.llm.generate_json([
-            {"role": "system", "content": system},
-            {"role": "user", "content": content},
-        ]) 
-        return self.validate_classification(result) #validate by raise error
-
-    def routing_condition(self, initial_assessment: dict)-> str:
-        """
-        based on the classification result, judge the
-        so called "intermediate" routing condition
-        """
-        return initial_assessment['decision']
-
-
-    def check_missing_info(self, text: str, missing_info: str) -> str:
-        """
-        generate clarification questions based on the missing information.
-        """
-        ticket_context={
-            "ticket_text": text,
-            "missing_info": missing_info
-        }
-        result = self.llm.generate_json([
-            {"role": "system", "content": MISSING_INFO_PROMPT},
-            {"role": "user", "content": json.dumps(ticket_context, ensure_ascii=False)},
-        ])
-        if not isinstance(result, dict) or "question" not in result:
-            raise ModelOutputError("clarification question result must be a JSON object")
-        question = result.get("question")
-        if not isinstance(question, str) or not question.strip():
-            raise ModelOutputError("Missing or empty clarification question")
-        return question.strip()
-
-
-
-    def recommend_next_action(self, text: str, topic: str, urgency: str, classification_reason: str) -> dict:
-        """
-        recommend the next action based on the ticket text, topic, urgency and classification reason.
-        """
-        if topic not in TOPICS or urgency not in URGENCIES:
-            raise ModelOutputError("valid topic and urgency are required for next action recommendation")
-        ticket_context = {'ticket_text': text, 
-                          'topic': topic, 
-                          'urgency': urgency,
-                          'classification_reason': classification_reason,
-                         }
-        result = self.llm.generate_json([
-            {"role": "system", "content": NEXT_ACTION_PROMPT},
-            {"role": "user", "content": json.dumps(ticket_context, ensure_ascii=False)},
-        ])
-        
-        if not isinstance(result, dict):
-            raise ModelOutputError("recommendation must be a JSON object")
-        action = result.get("next_action")
-        if not isinstance(action, str) or action not in ACTIONS:
-            raise ModelOutputError("next_action must be one in allowed_actions")
-        notes = result.get("notes")
-        if not isinstance(notes, str) or not notes.strip():
-            raise ModelOutputError("notes missing or empty")
-        return {"next_action": action, "notes": notes.strip()}
+        return list(history.values())
 
     def triage(self, ticket):
-        text = ticket['text']
-        if not isinstance(text, str):
-            raise TypeError("ticket['text'] must be a string")
-        initial_state = {
-            "ticket": ticket,
-            "initial_assessment": {},
-            "result": {
-                "ticket_id": ticket["ticket_id"],
-                "text_content": text,
-                "next_action": None,
-                "status": None,
-                "notes": "",
-            },
-        }
-        final_state = self.graph.invoke(initial_state) #executes the state graph
-        assessment = final_state['initial_assessment']
-        result = final_state['result']
-        result['topic'] = assessment.get('topic')
-        result['urgency'] = assessment.get('urgency')
-        result['decision'] = assessment.get('decision')
-        result['classification_reason'] = assessment.get('reason')
+        if not ticket["text"].strip():
+            raise ValueError("Empty ticket")
+        if self.seed is not None:
+            from transformers import set_seed
+            set_seed(self.seed + ticket["ticket_id"])
+        history = self.retrieve_history(ticket) if self.retriever else []
+        content = {"history": history, "current_ticket": ticket["text"]}
+        data = call_model(ticket, "classification", self.llm.generate_json, [
+            {"role": "system", "content": CLASSIFICATION_PROMPT},
+            {"role": "user", "content": json.dumps(content, ensure_ascii=False)},
+        ])
+        result = Assessment.model_validate(data).model_dump()
+        for key, labels in LABELS.items():
+            if result[key] not in labels:
+                raise ValueError(f"Invalid {key}")
+        result["retrieved_ticket_ids"] = [t["ticket_id"] for t in history]
         return result
 
-    #########graph adaptation#############
 
-    def classification_node(self, state: TriageState):
-        text = state['ticket']['text']
-        result = state['result'].copy()
-        if not text.strip():
-            #blank ticket text, no LLM inference, just to end and gives fixed clarification question
-            result.update(
-                next_action=None,
-                status="needs_more_info",
-                notes="No issue was provided. What problem do you need help with?",
-                clarification_question="What problem do you need help with?",
-            )
-            return {'result': result}
+def build_local_agent(args, train):
+    from local_model import LocalLLM, TicketHistoryRAG
+    retriever = None
+    if args.retrieval:
+        from retrieval import build_retriever
+        if args.history_size is not None and not 1 <= args.history_size <= len(train):
+            raise ValueError("Check history size")
+        retriever = build_retriever(train[:args.history_size], args.retrieval, args.candidates, args.reranker,
+                                    args.embedding_model, args.min_score, args.rrf_k)
+    elif args.rag:
+        if not 1 <= args.history_size <= len(train) or args.rag_top_k < 1:
+            raise ValueError("Check history size and top k")
+        rag = TicketHistoryRAG()
+        documents = rag.prepare_history_documents(train, set(), args.history_size, args.seed)
+        retriever = rag.build_retriever(documents, args.embedding_model, args.rag_top_k)
+    return TicketTriageAgent(LocalLLM(args.model_path, args.thinking), retriever, args.rag_top_k, args.seed)
 
-        history = []
-        if self.retriever:
-            history = self.retrieve_history(text)
-            result['retrieved_ticket_ids'] = []
-            for ticket in history:
-                result['retrieved_ticket_ids'].append(ticket['ticket_id'])
 
-        initial_assessment = self.classify_and_prioritize(text, history)
-        return {'initial_assessment': initial_assessment, 'result': result}
+class ResolutionState(TypedDict):
+    ticket: dict
+    assessment: dict
+    observations: dict
+    trace: list
+    step: str
+    reason: str
 
-    def choose_next(self, state: TriageState) -> str:
-            """
-            2.based on the classification result, judge the
-            so called "intermediate" routing condition
-            """
-            if not state['initial_assessment']:
-                return 'end'
-            return self.routing_condition(state['initial_assessment'])
 
-    def missing_info_node(self, state: TriageState):
-        try:
-            question = self.check_missing_info(
-                state["ticket"]["text"], state["initial_assessment"]["reason"],
-            )
-            result = state['result'].copy()
-            result.update(next_action=None, 
-                          status='needs_more_info', 
-                          clarification_question=question,
-                          notes=question)
-            return {'result': result}
-        except (ValueError, RuntimeError) as error:
-            return self.error_update(state, 'missing_info_check', error)
+TOPIC_QUEUES = {
+    "login": "Technical Support",
+    "billing": "Billing and Payments",
+    "product": "Product Support",
+    "availability": "Service Outages and Maintenance",
+}
 
-    def human_review_node(self, state: TriageState):
-        initial_assessment = state['initial_assessment']
-        result = state['result'].copy()
-        result['next_action'] = 'Escalate to human supervisor'
-        result['status'] = 'needs_review'    #status can be 'ok', 'needs_review', 'needs_more_info', or 'error'
-        result['notes'] = initial_assessment['reason']
-        return {'result': result}
 
-    
-    def next_action_node(self, state: TriageState):
-        try:
-            initial_assessment = state['initial_assessment']
-            recommendation = self.recommend_next_action(
-                state["ticket"]["text"], 
-                initial_assessment["topic"], 
-                initial_assessment["urgency"],
-                initial_assessment["reason"]
-            )
-            result = state['result'].copy()
-            result.update(recommendation)
-            if result['next_action'] == 'Escalate to human supervisor':
-                result['status'] = 'needs_review'
-            else:
-                result['status'] = 'ok'
-            return {'result': result}
-        except (ValueError, RuntimeError) as error:
-            return self.error_update(state, 'recommend_next_action', error)
-        
-    
-    def validate_classification(self, result):
-        if not isinstance(result, dict) or not all(key in result for key in ('topic', 'urgency', 'decision', 'reason')):
-            raise ModelOutputError("Classification result must be a JSON object with keys: topic, urgency, decision, reason")
-        result = result.copy()
-        if isinstance(result["decision"], str):
-            result["decision"] = result["decision"].strip().lower() #get Review output in experiemnt, please notice lower
-        if result['topic'] is not None and result['topic'] not in TOPICS:
-            raise ModelOutputError(f"Invalid topic: {result['topic']}")
-        if result['urgency'] is not None and result['urgency'] not in URGENCIES:
-            raise ModelOutputError(f"Invalid urgency: {result['urgency']}")
-        if result['decision'] not in ['recommend', 'clarify', 'review']:
-            raise ModelOutputError(f"Invalid decision: {result['decision']}")
-        reason = result['reason'] #show why recommend/clarify/review are judged.
-        if not isinstance(reason, str) or not reason.strip():
-            raise ModelOutputError('Classification reason must be exist')
-        if result['decision'] == 'recommend': #make sure recommend route should have topic and urgency info
-            if result['topic'] is None or result['urgency'] is None:
-                raise ModelOutputError('Cannot proceed without topic and urgency')
-        return {
-            
-            'topic': result['topic'],
-            'urgency': result['urgency'],
-            'decision': result['decision'],
-            'reason': reason.strip()
-        }
-        
+class ResolutionAgent:
+    """Bounded investigation. The graph proposes an action, never writes it."""
 
-    def error_update(self, state: TriageState, node_name: str, error: Exception):
-        """
-        error handling when runtime error occurs, inference limit error occurs, or model output is invalid.
-        args:
-            state: the current state of the triage process
-            node_name: the name of the node where the error occurred, e.g., 'classify_and_prioritize', 'missing_info_check', or 'recommend_next_action'
-            error: the exception that was raised
-        """
-        result = state['result'].copy()
-        result['next_action'] = 'Escalate to human supervisor' #or just write None
-        result['status'] = 'error'
-        result['error_stage'] = node_name
-        if isinstance(error, InferenceLimitError):
-            result['error_type'] = 'token_budget'
-        elif isinstance(error, RuntimeError): #model runtime error
-            result['error_type'] = 'inference_runtime_error'
+    def __init__(self, classifier=None, planner=None, grafana=None, knowledge_index=None):
+        self.store = None
+        self.grafana = grafana
+        self.knowledge_index = knowledge_index
+        self.classifier = classifier
+        self.planner = planner
+        self.graph = self.build_graph()
+
+    def assess(self, state):
+        ticket = state["ticket"]
+        text = ticket["text"].casefold()
+        topics = topics_for(text) or ["other"]
+        topic = topics[0]
+        if self.classifier:
+            result = self.classifier.triage(ticket)
         else:
-            result['error_type'] = 'invalid_output'
-        result['notes'] = f"Error in {node_name}: {str(error)}"
-        return {'result': result}
+            result = {"queue": TOPIC_QUEUES.get(topic, "Customer Service"),
+                      "priority": "high" if topic == "availability" else "medium",
+                      "type": "Incident" if topic in ("login", "availability") else "Request"}
+        if topic == "other" and self.classifier:
+            topic = {"Billing and Payments": "billing", "Product Support": "product",
+                     "Service Outages and Maintenance": "availability"}.get(result["queue"], "other")
+            topics = [topic]
+        revision = 0
+        if self.store and ticket.get("service"):
+            revision = self.store.catalog_version(ticket["service"], topic)
+        return {"assessment": result, "observations": {"topic": topic, "topics": topics,
+                                                       "scope": {"topic": topic, "revision": revision},
+                                                       "attempted": attempted_steps(text)}}
+
+    def choose_next(self, state):
+        try:
+            return self.decide(state)
+        except Exception as error:
+            failure = ValueError("Planning failed")
+            failure.trace = state["trace"]
+            raise failure from error
+
+    def decide(self, state):
+        observations = state["observations"]
+        ticket = state["ticket"]
+        topic = observations["topic"]
+        if not ticket.get("service"):
+            if not {"login", "availability"}.intersection(observations["topics"]):
+                return {"step": "handoff", "reason": "No product selected. Review the suggested team."}
+            question = "Which service is affected?"
+            if ticket.get("language") == "de":
+                question = "Bei welchem Dienst tritt das Problem auf?"
+            return {"step": "ask_customer", "reason": question}
+
+        reads = ["find_active_incidents", "search_approved_kb"]
+        if self.grafana:
+            reads.append("query_prometheus")
+        allowed = [name for name in reads if name not in observations]
+        status = observations.get("find_active_incidents")
+        article = observations.get("search_approved_kb")
+        mixed = len(observations["topics"]) > 1
+        # One ticket supports one write. Never silently close a second issue.
+        if not mixed and status:
+            if status.get("requires_code") and "match_incident_code" not in observations:
+                allowed.insert(0, "match_incident_code")
+            elif observations.get("match_incident_code", status)["incident"]:
+                if matches_symptoms(topic, ticket["text"]):
+                    allowed.append("link_incident")
+            elif not status.get("count") and article and (article["id"] or topic == "login"):
+                allowed.append("assign_ticket")
+        allowed.append("handoff")
+
+        if self.planner:
+            context = {"ticket": {k: v for k, v in ticket.items() if k != "model_calls"}, "assessment": state["assessment"],
+                       "observations": observations, "allowed_steps": allowed}
+            messages = [{"role": "system", "content": RESOLUTION_PROMPT},
+                        {"role": "user", "content": json.dumps(context, ensure_ascii=False)}]
+            if callable(getattr(type(self.planner), "choose_tool", None)):
+                choice = call_model(ticket, "planning", self.planner.choose_tool, messages, allowed)
+            else:
+                choice = call_model(ticket, "planning", self.planner.generate_json, messages)
+            if choice.get("step") not in allowed or not isinstance(choice.get("reason"), str) or not choice["reason"].strip():
+                raise ValueError("Invalid next step")
+            return {"step": choice["step"], "reason": choice["reason"][:400]}
+
+        if status is None:
+            return {"step": "find_active_incidents", "reason": "Check the incident register."}
+        if "match_incident_code" in allowed:
+            return {"step": "match_incident_code", "reason": "Check the reported error against active incident codes."}
+        if self.grafana and "query_prometheus" in allowed:
+            return {"step": "query_prometheus", "reason": "Show the reviewer current service backlog."}
+        if "link_incident" in allowed:
+            return {"step": "link_incident", "reason": "One active incident matches this service and topic. Verify the symptoms."}
+        if not article:
+            return {"step": "search_approved_kb", "reason": "Look up approved guidance."}
+        if mixed:
+            return {"step": "handoff", "reason": "Multiple issues require separate review."}
+        if "assign_ticket" not in allowed:
+            return {"step": "handoff", "reason": "No unique incident or actionable match. Review the suggested team."}
+        steps = article["steps"]
+        remaining = [s for s in steps if s.casefold() not in observations["attempted"]]
+        if not steps:
+            reason = "No matching incident or approved guide. Request team investigation."
+        elif remaining:
+            reason = "Steps to verify with support — " + ", ".join(remaining)
+        else:
+            reason = "All documented steps have been tried. Do not repeat them."
+        return {"step": "assign_ticket", "reason": reason}
+
+    def call_tool(self, state):
+        step = state["step"]
+        ticket = state["ticket"]
+        service = ticket["service"]
+        topics = state["observations"]["topics"]
+        entry = {"tool": step, "transport": "mcp" if step == "query_prometheus" else "local"}
+        started = time.perf_counter()
+        try:
+            if step == "match_incident_code":
+                result = match_incident_code(self.store, service, topics[0], ticket["text"])
+            elif step == "query_prometheus":
+                result = self.grafana.backlog(service)
+            elif step == "find_active_incidents":
+                results = [find_active_incidents(self.store, service, topic) for topic in topics]
+                result = results[0] if len(results) == 1 else {
+                    "service": service, "incident": None, "count": sum(r["count"] for r in results),
+                    "by_topic": dict(zip(topics, results))}
+            else:
+                results = [search_approved_kb(self.store, service, topic, ticket["text"], self.knowledge_index)
+                           for topic in topics]
+                result = results[0] if len(results) == 1 else {
+                    "service": service, "hits": [hit for row in results for hit in row["hits"]]}
+        except Exception as error:
+            entry["result"] = {"status": "unavailable", "error": type(error).__name__}
+            failure = RuntimeError("Tool failure")
+            failure.trace = state["trace"] + [entry]
+            raise failure from error
+        finally:
+            entry["latency_ms"] = round(1000 * (time.perf_counter() - started), 2)
+        entry["result"] = result
+        return {"trace": state["trace"] + [entry], "observations": {**state["observations"], step: result}}
 
     def build_graph(self):
-            """
-            builds the state graph for the ticket triage process, defining nodes and edges 
-            for classification, human review, missing information check, and next action recommendation.
-            """
-            graph= StateGraph(TriageState)
-            graph.add_node('classify_and_prioritize', self.classification_node)
-            graph.add_node('human_review', self.human_review_node)
-            graph.add_node('missing_info_check', self.missing_info_node)
-            graph.add_node('recommend_next_action', self.next_action_node)
-    
-            graph.add_edge(START, 'classify_and_prioritize')
-            graph.add_conditional_edges("classify_and_prioritize", self.choose_next, {
-                "end": END,
-                "review": "human_review",
-                "clarify": "missing_info_check",
-                "recommend": "recommend_next_action",
-            })
-            graph.add_edge('human_review', END)
-            graph.add_edge('missing_info_check', END)
-            graph.add_edge('recommend_next_action', END)
-            return graph.compile()
+        graph = StateGraph(ResolutionState)
+        graph.add_node("assess", self.assess)
+        graph.add_node("decide", self.choose_next)
+        graph.add_node("observe", self.call_tool)
+        graph.add_edge(START, "assess")
+        graph.add_edge("assess", "decide")
+        graph.add_conditional_edges("decide", self.route, {"tool": "observe", "stop": END})
+        graph.add_edge("observe", "decide")
+        return graph.compile()
 
+    def route(self, state):
+        if state["step"] in ("find_active_incidents", "match_incident_code", "search_approved_kb", "query_prometheus"):
+            return "tool"
+        return "stop"
 
-
-
-
-
-
-
-
+    def investigate(self, ticket):
+        return self.graph.invoke({"ticket": ticket, "trace": []}, {"recursion_limit": 12})

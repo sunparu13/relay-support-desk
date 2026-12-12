@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: support
+      POSTGRES_USER: desk
+      POSTGRES_PASSWORD: local_sandbox
+    volumes:
+      - tickets:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U desk -d support"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  desk:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      CHAT_BASE_URL: ${CHAT_BASE_URL:-}
+      CHAT_MODEL: ${CHAT_MODEL:-}
+      CHAT_API_KEY: ${CHAT_API_KEY:-}
+      DESK_SERVICES: ${DESK_SERVICES:-Workspace,Analytics}
+      DATABASE_URL: postgresql://desk:local_sandbox@db:5432/support
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  tickets:

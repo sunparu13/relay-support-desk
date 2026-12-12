@@ -1,0 +1,7 @@
+*
+!*.py
+!requirements.txt
+!web/
+!web/**
+
+scenario_fixtures.py

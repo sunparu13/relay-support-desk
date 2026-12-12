@@ -1,0 +1,22 @@
+[project]
+name = "relay-support-desk"
+version = "0.2.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "psycopg[binary]>=3.2,<4",
+  "pydantic>=2.11,<3",
+  "langgraph>=1.1,<2",
+  "mcp>=1.26,<2",
+  "python-dotenv>=1.1,<2",
+  "httpx>=0.28,<1"
+]
+
+[tool.vercel]
+entrypoint = "hosted:app"
+
+[tool.pytest.ini_options]
+markers = ["full: real model generation, explicitly enabled by RUN_FULL=1"]
+
+[tool.vercel.fastapi.static]
+cdn = false

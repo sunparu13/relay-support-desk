@@ -9,3 +9,9 @@ archiv/
 .env
 .env.*
 !.env.example
+
+runs/
+*.sqlite3*
+.ipynb_checkpoints/
+
+.vercel/

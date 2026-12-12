@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Operations · Relay</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/monitor.js" defer></script>
+</head>
+<body>
+  <header>
+    <a class="brand nav-link" href="/">Relay</a>
+    <span class="desk">Operations</span><span class="grow"></span>
+    <a class="nav-link" id="dashboard" hidden target="_blank" rel="noopener noreferrer">Open Grafana ↗</a>
+    <a class="nav-link" href="/">← Inbox</a>
+  </header>
+  <main class="monitor">
+    <div class="row"><h1>Support operations</h1><button id="refresh" aria-label="Refresh">↻</button></div>
+    <p class="muted" id="updated" role="status">Reading committed events…</p>
+    <section class="stats" id="stats"></section>
+    <section class="split">
+      <article><h3>Ticket status</h3><div id="statuses"></div></article>
+      <article><h3>Open by service</h3><div id="backlog"></div></article>
+    </section>
+    <article>
+      <div class="row"><h3>Grafana MCP</h3><span class="muted" id="connection"></span></div>
+      <p>Read the latest open ticket count from Prometheus via Grafana. Scrapes may lag the inbox.</p>
+      <div class="buttons"><select id="service" aria-label="Service"></select><button id="probe" disabled>Check reading</button></div>
+      <p id="reading" role="status"></p>
+    </article>
+    <article>
+      <h3>Routing and token usage</h3>
+      <p class="muted">Requested mode → actual path. Token totals exclude calls with unknown usage.</p>
+      <div id="routes"></div>
+    </article>
+    <article>
+      <h3>Investigation and tool calls</h3><p class="muted">All recorded investigations, including retries. Manual checks above are excluded.</p>
+      <div id="calls"></div>
+    </article>
+  </main>
+</body>
+</html>

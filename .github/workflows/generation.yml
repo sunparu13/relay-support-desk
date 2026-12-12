@@ -1,0 +1,50 @@
+name: Real model evaluation
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Evaluation suite
+        type: choice
+        options:
+          - generation
+          - compare
+        default: generation
+      confirm:
+        description: Send the test fixtures to the configured model endpoint and incur its usage costs
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: inputs.confirm && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: model-evaluation
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Evaluate selected suite
+        run: |
+          if [ "$SUITE" = compare ]; then
+            python evaluate_resolution.py --compare --group all --chat --output runs/comparison.json
+          else
+            python -m pytest -q -m full --junitxml=runs/full.xml
+          fi
+        env:
+          SUITE: ${{ inputs.suite }}
+          RUN_FULL: "1"
+          CHAT_BASE_URL: ${{ vars.CHAT_BASE_URL }}
+          CHAT_MODEL: ${{ vars.CHAT_MODEL }}
+          CHAT_API_KEY: ${{ secrets.CHAT_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: generation-report
+          path: runs/
+          retention-days: 7

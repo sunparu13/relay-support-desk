@@ -1,0 +1,266 @@
+{
+  "summary": {
+    "k": 3,
+    "queries": 20,
+    "fully_judged": 20,
+    "precision": 0.7,
+    "pooled_recall": 0.8784313725490196,
+    "rr": 0.85,
+    "ndcg": 0.961036140129414
+  },
+  "per_query": [
+    {
+      "query_id": 22974,
+      "precision": 1.0,
+      "pooled_recall": 0.6,
+      "rr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "query_id": 11481,
+      "precision": 0.6666666666666666,
+      "pooled_recall": 1.0,
+      "rr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "query_id": 11112,
+      "precision": 1.0,
+      "pooled_recall": 0.75,
+      "rr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "query_id": 995,
+      "precision": 1.0,
+      "pooled_recall": 1.0,
+      "rr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "query_id": 20150,
+      "precision": 1.0,
+      "pooled_recall": 1.0,
+      "rr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "query_id": 20752,
+      "precision": 0.0,
+      "pooled_recall": null,
+      "rr": 0,
+      "ndcg": null
+    },
+    {
+      "query_id": 11625,
+      "precision": 0.6666666666666666,
+      "pooled_recall": 1.0,
+      "rr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "query_id": 14407,
+      "precision": 1.0,
+      "pooled_recall": 0.75,
+      "rr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "query_id": 15247,
+      "precision": 1.0,
+      "pooled_recall": 0.75,
+      "rr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "query_id": 27347,
+      "precision": 0.6666666666666666,
+      "pooled_recall": 0.6666666666666666,
+      "rr": 1.0,
+      "ndcg": 0.8026120593560899
+    },
+    {
+      "query_id": 5195,
+      "precision": 1.0,
+      "pooled_recall": 0.75,
+      "rr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "query_id": 9515,
+      "precision": 0.6666666666666666,
+      "pooled_recall": 1.0,
+      "rr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "query_id": 10922,
+      "precision": 0.0,
+      "pooled_recall": null,
+      "rr": 0,
+      "ndcg": 0.6934264036172708
+    },
+    {
+      "query_id": 7498,
+      "precision": 1.0,
+      "pooled_recall": 1.0,
+      "rr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "query_id": 28510,
+      "precision": 1.0,
+      "pooled_recall": 1.0,
+      "rr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "query_id": 8898,
+      "precision": 0.6666666666666666,
+      "pooled_recall": 0.6666666666666666,
+      "rr": 1.0,
+      "ndcg": 0.8026120593560899
+    },
+    {
+      "query_id": 4650,
+      "precision": 1.0,
+      "pooled_recall": 1.0,
+      "rr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "query_id": 14098,
+      "precision": 0.3333333333333333,
+      "pooled_recall": 1.0,
+      "rr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "query_id": 19105,
+      "precision": 0.3333333333333333,
+      "pooled_recall": 1.0,
+      "rr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "query_id": 23712,
+      "precision": 0.0,
+      "pooled_recall": null,
+      "rr": 0,
+      "ndcg": null
+    }
+  ],
+  "method": "tfidf",
+  "reranker": null,
+  "embedding_model": null,
+  "candidates": 20,
+  "dataset_sha256": "f187c090e59581c2bbf3aa1377c8db4dd647464ecf2ae51bf8966e42e0ed6bc0",
+  "top_ids": {
+    "22974": [
+      10982,
+      24955,
+      9427
+    ],
+    "11481": [
+      10584,
+      15551,
+      9768
+    ],
+    "11112": [
+      15973,
+      16956,
+      8930
+    ],
+    "995": [
+      9375,
+      5165,
+      13637
+    ],
+    "20150": [
+      12730,
+      19447,
+      11630
+    ],
+    "20752": [
+      8257,
+      17416,
+      25156
+    ],
+    "11625": [
+      28499,
+      25095,
+      20303
+    ],
+    "14407": [
+      14092,
+      8488,
+      1539
+    ],
+    "15247": [
+      18584,
+      14325,
+      11249
+    ],
+    "27347": [
+      20994,
+      11179,
+      25807
+    ],
+    "5195": [
+      2818,
+      3340,
+      10426
+    ],
+    "9515": [
+      3930,
+      8703,
+      8208
+    ],
+    "10922": [
+      10804,
+      28312,
+      28024
+    ],
+    "7498": [
+      4196,
+      979,
+      8996
+    ],
+    "28510": [
+      10493,
+      21461,
+      20378
+    ],
+    "8898": [
+      9881,
+      27605,
+      11646
+    ],
+    "4650": [
+      1170,
+      8670,
+      6887
+    ],
+    "14098": [
+      20192,
+      19314,
+      22288
+    ],
+    "19105": [
+      14663,
+      18698,
+      24535
+    ],
+    "23712": [
+      21704,
+      20780,
+      24513
+    ]
+  },
+  "reviewer": "assistant_pilot",
+  "no_grade_2_hits": [
+    20752,
+    10922,
+    23712
+  ]
+}

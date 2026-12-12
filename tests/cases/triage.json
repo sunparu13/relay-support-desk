@@ -1,0 +1,222 @@
+[
+  {
+    "group": "normal",
+    "ticket_id": 22974,
+    "text": "Subject: Unusual Charges Noted on Latest Billing Statement\nBody: I noticed incorrect charges on my recent billing statement. There might have been an error in the billing system.",
+    "language": "en",
+    "reference": {
+      "queue": "Billing and Payments",
+      "type": "Problem",
+      "priority": "high"
+    }
+  },
+  {
+    "group": "normal",
+    "ticket_id": 11481,
+    "text": "Subject: Occasional Login Problems with User Account\nBody: The user has reported occasional login difficulties. This might be due to server overload. The customer has already attempted clearing their browser cache and resetting their password, but the issue remains unresolved. Assistance is needed to address this problem.",
+    "language": "en",
+    "reference": {
+      "queue": "Customer Service",
+      "type": "Incident",
+      "priority": "medium"
+    }
+  },
+  {
+    "group": "normal",
+    "ticket_id": 11112,
+    "text": "Subject: Problem with Netgear Nighthawk Mesh\nBody: We have encountered connectivity problems with the Netgear Nighthawk Mesh Wi-Fi after the recent software update. Rebooting and adjusting network settings did not resolve the issue. We need help to restore connectivity.",
+    "language": "en",
+    "reference": {
+      "queue": "IT Support",
+      "type": "Incident",
+      "priority": "high"
+    }
+  },
+  {
+    "group": "normal",
+    "ticket_id": 995,
+    "text": "Subject: Request for Scalable SaaS Billing Options\nBody: Customer support inquiry regarding billing options and payment plans for scalable SaaS products compatible with Android and Mac platforms. Could you provide detailed information on the available plans along with their pricing? It would be helpful if you could include any discounts or promotions that might be available. Thank you for your assistance. I look forward to your prompt response.",
+    "language": "en",
+    "reference": {
+      "queue": "Billing and Payments",
+      "type": "Request",
+      "priority": "high"
+    }
+  },
+  {
+    "group": "normal",
+    "ticket_id": 20150,
+    "text": "Subject: Probleme mit der Kodak ScanMate i940 während der Marketingkampagne\nBody: Beim Verbinden unserer Kodak ScanMate i940 mit dem D-Link DIR-895L Router während der Marketingkampagne tritt ein kritisches Verbindungsproblem auf. Es scheint sich auf die neuesten Software-Updates zu beziehen. Ich habe den Router neu gestartet und die Netzwerkeinstellungen überprüft, aber das Problem besteht weiterhin. Bitte helfen Sie uns, dieses Problem zu lösen.",
+    "language": "de",
+    "reference": {
+      "queue": "Technical Support",
+      "type": "Incident",
+      "priority": "medium"
+    }
+  },
+  {
+    "group": "very_short",
+    "ticket_id": 20752,
+    "text": "Subject: \nBody: Die Marketingkampagnen wurden unterstützt.",
+    "language": "de",
+    "reference": {
+      "queue": "Product Support",
+      "type": "Incident",
+      "priority": "medium"
+    }
+  },
+  {
+    "group": "very_short",
+    "ticket_id": 11625,
+    "text": "Subject: Issue with SaaS Platform Integration\nBody: Assistance needed",
+    "language": "de",
+    "reference": {
+      "queue": "Product Support",
+      "type": "Problem",
+      "priority": "medium"
+    }
+  },
+  {
+    "group": "very_short",
+    "ticket_id": 14407,
+    "text": "Subject: Support Downtime Issue\nBody: Facing downtime due to server overload",
+    "language": "en",
+    "reference": {
+      "queue": "Service Outages and Maintenance",
+      "type": "Incident",
+      "priority": "high"
+    }
+  },
+  {
+    "group": "very_short",
+    "ticket_id": 15247,
+    "text": "Subject: Seeking Information on Digital Strategy Services\nBody: Requesting details",
+    "language": "en",
+    "reference": {
+      "queue": "Billing and Payments",
+      "type": "Request",
+      "priority": "medium"
+    }
+  },
+  {
+    "group": "very_short",
+    "ticket_id": 27347,
+    "text": "Subject: Issues with Digital Marketing Strategy Disruptions\nBody: Facing some problems",
+    "language": "en",
+    "reference": {
+      "queue": "Customer Service",
+      "type": "Incident",
+      "priority": "medium"
+    }
+  },
+  {
+    "group": "long_or_complex",
+    "ticket_id": 5195,
+    "text": "Subject: Immediate Update Required for Security Protocols\nBody: Dear Customer Support,\n\nI am writing to urgently request the enhancement of our security protocols to strengthen data protection across our hospital's medical systems. As the healthcare sector is a primary target for cyberattacks, it is crucial to adopt proactive measures to safeguard sensitive patient information and prevent potential breaches.\n\nPlease implement the following security measures:\n- Multi-factor authentication for all users\n- Regular software updates and patching\n- Encryption of sensitive data\n\nThank you for understanding the importance of these security enhancements. Kindly review the requested measures, including multi-factor authentication, routine software updates, data encryption, incident response planning, and security audits. Please provide a timeline for implementation and any additional recommendations.\n\nIf needed, I am available for a call at <tel_num> to discuss further. Please let us know a suitable time to schedule a call and outline the next steps.\n\nBest regards,\n\n[Your Name]",
+    "language": "en",
+    "reference": {
+      "queue": "Returns and Exchanges",
+      "type": "Change",
+      "priority": "low"
+    }
+  },
+  {
+    "group": "long_or_complex",
+    "ticket_id": 9515,
+    "text": "Subject: \nBody: Customer Support,\n\nI am reaching out to highlight an issue that our marketing agency has been facing recently. We've observed regular system performance declines that are impacting several of our products. Our initial troubleshooting included restarting servers and updating software, but unfortunately, the problems continue.\n\nThese slowdowns are hindering our productivity and affecting our ability to deliver services to clients promptly. We suspect the issue might be due to overloaded servers and would appreciate assistance in resolving this matter.\n\nCould you please investigate these system slowdowns and offer recommendations? Kindly provide system logs and configuration details for analysis. You may also contact <tel_num> to discuss the situation in more detail.",
+    "language": "en",
+    "reference": {
+      "queue": "IT Support",
+      "type": "Problem",
+      "priority": "high"
+    }
+  },
+  {
+    "group": "long_or_complex",
+    "ticket_id": 10922,
+    "text": "Subject: Probleme im Projektmanagement\nBody: Guten Tag Kundensupport, ich möchte Ihnen ein Problem mit dem Projektmanagement-SaaS melden. Die Plattform hat Schwierigkeiten bei der Integration der Smart-Steckdose und Smartsheet; die Funktionalität wird beeinträchtigt. Obwohl ich versucht habe, das betroffene Gerät neu zu starten, die Netzwerkeinstellungen zu überprüfen und die Integrationsevent-logs zu prüfen, sind die Probleme weiterhin bestehen geblieben. Ich vermute, dass eine recente API-Aktualisierung die Netzwerk-Konfigurationen beeinträchtigt hat. Ich schätze Ihre Unterstützung bei der Untersuchung dieser Angelegenheit und freue mich auf weitere Unterstützung, falls Sie weitere Informationen benötigen, um das Problem zu lösen.",
+    "language": "de",
+    "reference": {
+      "queue": "IT Support",
+      "type": "Problem",
+      "priority": "high"
+    }
+  },
+  {
+    "group": "long_or_complex",
+    "ticket_id": 7498,
+    "text": "Subject: Finance Company Encounters Billing Discrepancies\nBody: Dear Customer Service,\n\nI am reaching out to report a critical issue with the billing system of the financial institution. We are experiencing errors affecting multiple products related to investment data analysis. The problem is likely due to system integration issues. Our team has attempted to review the invoices and reset the payment gateways, but unfortunately, no solution has been found.\n\nThese errors are causing incorrect billing of payments, leading to significant disruptions in our business operations. We are concerned that this issue may also impact our customers.\n\nI appreciate your prompt attention to this matter and would be grateful if a solution could be provided as soon as possible.",
+    "language": "de",
+    "reference": {
+      "queue": "Billing and Payments",
+      "type": "Problem",
+      "priority": "high"
+    }
+  },
+  {
+    "group": "long_or_complex",
+    "ticket_id": 28510,
+    "text": "Subject: Solutions for Data Analytics and Investment Optimization\nBody: Dear Customer Service Department,<br>I am writing to inquire about data analysis solutions for investment optimization. Could you please provide more information on the analytical tools offered and how they can assist in making sound investment decisions? I am particularly interested in learning about the predictive modeling capabilities that can be utilized to identify market trends and patterns. Additionally, I would like to know more about data visualization tools that can help in presenting complex data in a concise and clear manner. I am also interested in customer service training options to ensure that I have the necessary skills.",
+    "language": "de",
+    "reference": {
+      "queue": "Product Support",
+      "type": "Request",
+      "priority": "high"
+    }
+  },
+  {
+    "group": "support_scope_boundary",
+    "ticket_id": 8898,
+    "text": "Subject: \nBody: Develop focused digital marketing initiatives to boost brand awareness and increase customer interaction across the impacted products, thereby enhancing the overall customer journey and supporting business expansion through strategic online efforts.",
+    "language": "en",
+    "reference": {
+      "queue": "Product Support",
+      "type": "Change",
+      "priority": "medium"
+    }
+  },
+  {
+    "group": "support_scope_boundary",
+    "ticket_id": 4650,
+    "text": "Subject: Efficiently Revise Digital Marketing Strategies Today\nBody: Customer Support, requesting an update to digital marketing strategies to better enhance brand growth across various technology products efficiently. The current strategies are time-consuming; therefore, I believe it is crucial to reevaluate and modify them to better align with our business objectives. I am interested in exploring innovative approaches to reach our target audience, boost brand visibility, and increase sales. Specifically, I aim to improve our social media presence and search engine optimization.",
+    "language": "en",
+    "reference": {
+      "queue": "Customer Service",
+      "type": "Change",
+      "priority": "high"
+    }
+  },
+  {
+    "group": "support_scope_boundary",
+    "ticket_id": 14098,
+    "text": "Subject: Update Product Listings\nBody: Customer Support, we are writing to request an update on product listings to enhance their visibility in digital marketing campaigns. It is crucial that the products are accurately represented and easily accessible to the target audience. We appreciate any assistance you can provide in making these updates as soon as possible. Please let us know if any additional information is needed to complete the request. We look forward to hearing back from you soon. Thank you for your time and assistance.",
+    "language": "en",
+    "reference": {
+      "queue": "Product Support",
+      "type": "Change",
+      "priority": "medium"
+    }
+  },
+  {
+    "group": "support_scope_boundary",
+    "ticket_id": 19105,
+    "text": "Subject: \nBody: Kontaktieren Sie uns, um Informationen über unsere Dienstleistungen im Bereich digitale Strategie zu erhalten. Es wäre schön, mehr über angebotene Dienstleistungen zu erfahren, wie z.B. Social-Media-Management, Content-Creation und Kampagnenanalyse. Wir könnten Ihnen auch Fallstudien und Erfolgsgeschichten unserer vorherigen Kunden zur Verfügung stellen. Darüber hinaus möchten wir Ihnen unsere Expertise und Erfahrung in diesem Fachbereich vorstellen. Falls es Ihnen passt, könnten wir telefonisch weiter über diese Themen diskutieren. Wenn Sie Zeit haben, könnten Sie uns anrufen? Telefonnummer: <tel_num>.",
+    "language": "de",
+    "reference": {
+      "queue": "Billing and Payments",
+      "type": "Request",
+      "priority": "high"
+    }
+  },
+  {
+    "group": "support_scope_boundary",
+    "ticket_id": 23712,
+    "text": "Subject: Support for Digital Strategies to Enhance Brand Growth\nBody: Reach out to us to explore digital strategies that can help substantiate brand growth. We can provide detailed insights into methods for increasing brand awareness and customer engagement. We are also ready to share information on social media marketing, content creation, and campaign management. Additionally, we can offer a deeper understanding of performance metrics that reflect market changes, including case studies and demonstrating the effectiveness of various strategies.",
+    "language": "de",
+    "reference": {
+      "queue": "Product Support",
+      "type": "Request",
+      "priority": "high"
+    }
+  }
+]

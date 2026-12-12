@@ -1,11 +1,25 @@
-import kagglehub
+"""Use the same Kaggle snapshot as the notebook and reference reports."""
+import shutil
+from pathlib import Path
 
-kagglehub.login()  # Login
+from ticket_data import DEFAULT_CSV
 
 
-# Download dataset from Kaggle
-path = kagglehub.dataset_download("tobiasbueck/multilingual-customer-support-tickets",
-                                  output_dir="./data",
-                                  force_download=True,)
+def download():
+    target = Path(DEFAULT_CSV)
+    if target.exists():
+        print(f"Using {target}")
+        return
+    handle = "tobiasbueck/multilingual-customer-support-tickets/versions/14"
+    source = Path.home() / ".cache/kagglehub/datasets" / handle / target.name
+    if not source.exists():
+        import kagglehub
+        folder = kagglehub.dataset_download(handle)
+        source = Path(folder) / target.name
+    target.parent.mkdir(exist_ok=True)
+    shutil.copyfile(source, target)
+    print(f"Saved {target}")
 
-print("Path to dataset files:", path)
+
+if __name__ == "__main__":
+    download()

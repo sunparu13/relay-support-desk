@@ -1,0 +1,1159 @@
+{
+  "config": {
+    "method": "tfidf",
+    "split": "test",
+    "seed": 42,
+    "limit": null,
+    "model_path": "./models/Qwen3-1.7B",
+    "thinking": false,
+    "rag": false,
+    "embedding_model": "./models/Qwen3-Embedding-0.6B",
+    "history_size": 5000,
+    "rag_top_k": 3,
+    "dataset_sha256": "f187c090e59581c2bbf3aa1377c8db4dd647464ecf2ae51bf8966e42e0ed6bc0",
+    "code_sha256": "eb650608d51149a3eac81b8fa8479471344c4c29e1d886745aacf7dc75635f40"
+  },
+  "metrics": {
+    "count": 5654,
+    "queue": {
+      "accuracy": 0.4977007428369296,
+      "macro_f1": 0.35235458081575566,
+      "balanced_accuracy": 0.3179690821550698,
+      "weighted_f1": 0.4671055917857532,
+      "per_class": {
+        "Technical Support": {
+          "support": 1656,
+          "predicted": 2997,
+          "precision": 0.44911578244911576,
+          "recall": 0.8128019323671497,
+          "f1": 0.5785514721684935
+        },
+        "Product Support": {
+          "support": 1038,
+          "predicted": 962,
+          "precision": 0.45322245322245325,
+          "recall": 0.42003853564547206,
+          "f1": 0.436
+        },
+        "Customer Service": {
+          "support": 843,
+          "predicted": 834,
+          "precision": 0.44964028776978415,
+          "recall": 0.44483985765124556,
+          "f1": 0.4472271914132379
+        },
+        "IT Support": {
+          "support": 680,
+          "predicted": 302,
+          "precision": 0.5927152317880795,
+          "recall": 0.26323529411764707,
+          "f1": 0.3645621181262729
+        },
+        "Billing and Payments": {
+          "support": 549,
+          "predicted": 408,
+          "precision": 0.8529411764705882,
+          "recall": 0.6338797814207651,
+          "f1": 0.7272727272727273
+        },
+        "Returns and Exchanges": {
+          "support": 283,
+          "predicted": 28,
+          "precision": 0.9642857142857143,
+          "recall": 0.09540636042402827,
+          "f1": 0.17363344051446947
+        },
+        "Service Outages and Maintenance": {
+          "support": 228,
+          "predicted": 94,
+          "precision": 0.7978723404255319,
+          "recall": 0.32894736842105265,
+          "f1": 0.4658385093167702
+        },
+        "Sales and Pre-Sales": {
+          "support": 181,
+          "predicted": 22,
+          "precision": 0.9545454545454546,
+          "recall": 0.11602209944751381,
+          "f1": 0.20689655172413793
+        },
+        "Human Resources": {
+          "support": 115,
+          "predicted": 6,
+          "precision": 1.0,
+          "recall": 0.05217391304347826,
+          "f1": 0.09917355371900827
+        },
+        "General Inquiry": {
+          "support": 81,
+          "predicted": 1,
+          "precision": 1.0,
+          "recall": 0.012345679012345678,
+          "f1": 0.024390243902439025
+        }
+      },
+      "rows": [
+        "Technical Support",
+        "Product Support",
+        "Customer Service",
+        "IT Support",
+        "Billing and Payments",
+        "Returns and Exchanges",
+        "Service Outages and Maintenance",
+        "Sales and Pre-Sales",
+        "Human Resources",
+        "General Inquiry"
+      ],
+      "columns": [
+        "Technical Support",
+        "Product Support",
+        "Customer Service",
+        "IT Support",
+        "Billing and Payments",
+        "Returns and Exchanges",
+        "Service Outages and Maintenance",
+        "Sales and Pre-Sales",
+        "Human Resources",
+        "General Inquiry",
+        "unclassified"
+      ],
+      "confusion_matrix": [
+        [
+          1346,
+          148,
+          106,
+          31,
+          10,
+          1,
+          14,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          465,
+          436,
+          104,
+          24,
+          6,
+          0,
+          3,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          316,
+          116,
+          375,
+          17,
+          18,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          383,
+          56,
+          58,
+          179,
+          3,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          96,
+          24,
+          69,
+          12,
+          348,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          128,
+          70,
+          46,
+          5,
+          7,
+          27,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          98,
+          24,
+          10,
+          18,
+          3,
+          0,
+          75,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          67,
+          44,
+          36,
+          5,
+          8,
+          0,
+          0,
+          21,
+          0,
+          0,
+          0
+        ],
+        [
+          62,
+          20,
+          16,
+          7,
+          3,
+          0,
+          1,
+          0,
+          6,
+          0,
+          0
+        ],
+        [
+          36,
+          24,
+          14,
+          4,
+          2,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ]
+      ]
+    },
+    "priority": {
+      "accuracy": 0.5942695436858861,
+      "macro_f1": 0.5458228876577685,
+      "balanced_accuracy": 0.5406219548886461,
+      "weighted_f1": 0.5784312451739756,
+      "per_class": {
+        "low": {
+          "support": 1164,
+          "predicted": 454,
+          "precision": 0.6674008810572687,
+          "recall": 0.2603092783505155,
+          "f1": 0.37453646477132263
+        },
+        "medium": {
+          "support": 2277,
+          "predicted": 2766,
+          "precision": 0.564352856109906,
+          "recall": 0.6855511638120334,
+          "f1": 0.6190759468570295
+        },
+        "high": {
+          "support": 2213,
+          "predicted": 2434,
+          "precision": 0.6146261298274446,
+          "recall": 0.676005422503389,
+          "f1": 0.6438562513449537
+        }
+      },
+      "rows": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "columns": [
+        "low",
+        "medium",
+        "high",
+        "unclassified"
+      ],
+      "confusion_matrix": [
+        [
+          303,
+          551,
+          310,
+          0
+        ],
+        [
+          88,
+          1561,
+          628,
+          0
+        ],
+        [
+          63,
+          654,
+          1496,
+          0
+        ]
+      ]
+    },
+    "type": {
+      "accuracy": 0.853555005305978,
+      "macro_f1": 0.8444387927205033,
+      "balanced_accuracy": 0.8325634722942448,
+      "weighted_f1": 0.8427792824263475,
+      "per_class": {
+        "Incident": {
+          "support": 2269,
+          "predicted": 2739,
+          "precision": 0.769623950346842,
+          "recall": 0.9290436315557514,
+          "f1": 0.84185303514377
+        },
+        "Request": {
+          "support": 1622,
+          "predicted": 1656,
+          "precision": 0.9782608695652174,
+          "recall": 0.998766954377312,
+          "f1": 0.9884075655887736
+        },
+        "Problem": {
+          "support": 1177,
+          "predicted": 708,
+          "precision": 0.7768361581920904,
+          "recall": 0.4672897196261682,
+          "f1": 0.583554376657825
+        },
+        "Change": {
+          "support": 586,
+          "predicted": 551,
+          "precision": 0.9945553539019963,
+          "recall": 0.9351535836177475,
+          "f1": 0.9639401934916447
+        }
+      },
+      "rows": [
+        "Incident",
+        "Request",
+        "Problem",
+        "Change"
+      ],
+      "columns": [
+        "Incident",
+        "Request",
+        "Problem",
+        "Change",
+        "unclassified"
+      ],
+      "confusion_matrix": [
+        [
+          2108,
+          1,
+          158,
+          2,
+          0
+        ],
+        [
+          2,
+          1620,
+          0,
+          0,
+          0
+        ],
+        [
+          621,
+          5,
+          550,
+          1,
+          0
+        ],
+        [
+          8,
+          30,
+          0,
+          548,
+          0
+        ]
+      ]
+    },
+    "high_recall": 0.676005422503389,
+    "by_language": {
+      "de": {
+        "count": 2425,
+        "queue": {
+          "accuracy": 0.4437113402061856,
+          "macro_f1": 0.26551547676824605,
+          "balanced_accuracy": 0.2531709352192922,
+          "weighted_f1": 0.397482863506056,
+          "per_class": {
+            "Technical Support": {
+              "support": 718,
+              "predicted": 1399,
+              "precision": 0.413867047891351,
+              "recall": 0.8064066852367688,
+              "f1": 0.5470004723665565
+            },
+            "Product Support": {
+              "support": 430,
+              "predicted": 373,
+              "precision": 0.3699731903485255,
+              "recall": 0.3209302325581395,
+              "f1": 0.3437110834371108
+            },
+            "Customer Service": {
+              "support": 368,
+              "predicted": 362,
+              "precision": 0.4116022099447514,
+              "recall": 0.4048913043478261,
+              "f1": 0.40821917808219177
+            },
+            "IT Support": {
+              "support": 297,
+              "predicted": 96,
+              "precision": 0.4895833333333333,
+              "recall": 0.15824915824915825,
+              "f1": 0.23918575063613232
+            },
+            "Billing and Payments": {
+              "support": 235,
+              "predicted": 167,
+              "precision": 0.8502994011976048,
+              "recall": 0.6042553191489362,
+              "f1": 0.7064676616915423
+            },
+            "Returns and Exchanges": {
+              "support": 122,
+              "predicted": 3,
+              "precision": 1.0,
+              "recall": 0.02459016393442623,
+              "f1": 0.048
+            },
+            "Service Outages and Maintenance": {
+              "support": 96,
+              "predicted": 22,
+              "precision": 0.6818181818181818,
+              "recall": 0.15625,
+              "f1": 0.2542372881355932
+            },
+            "Sales and Pre-Sales": {
+              "support": 79,
+              "predicted": 1,
+              "precision": 1.0,
+              "recall": 0.012658227848101266,
+              "f1": 0.025
+            },
+            "Human Resources": {
+              "support": 46,
+              "predicted": 2,
+              "precision": 1.0,
+              "recall": 0.043478260869565216,
+              "f1": 0.08333333333333333
+            },
+            "General Inquiry": {
+              "support": 34,
+              "predicted": 0,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          },
+          "rows": [
+            "Technical Support",
+            "Product Support",
+            "Customer Service",
+            "IT Support",
+            "Billing and Payments",
+            "Returns and Exchanges",
+            "Service Outages and Maintenance",
+            "Sales and Pre-Sales",
+            "Human Resources",
+            "General Inquiry"
+          ],
+          "columns": [
+            "Technical Support",
+            "Product Support",
+            "Customer Service",
+            "IT Support",
+            "Billing and Payments",
+            "Returns and Exchanges",
+            "Service Outages and Maintenance",
+            "Sales and Pre-Sales",
+            "Human Resources",
+            "General Inquiry",
+            "unclassified"
+          ],
+          "confusion_matrix": [
+            [
+              579,
+              69,
+              47,
+              15,
+              4,
+              0,
+              4,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              222,
+              138,
+              60,
+              6,
+              2,
+              0,
+              2,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              151,
+              51,
+              149,
+              8,
+              9,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              194,
+              26,
+              29,
+              47,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              49,
+              8,
+              32,
+              4,
+              142,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              69,
+              32,
+              17,
+              0,
+              1,
+              3,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              60,
+              8,
+              2,
+              10,
+              1,
+              0,
+              15,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              33,
+              21,
+              16,
+              3,
+              5,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              25,
+              8,
+              7,
+              2,
+              1,
+              0,
+              1,
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              17,
+              12,
+              3,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "priority": {
+          "accuracy": 0.5406185567010309,
+          "macro_f1": 0.48000873449732556,
+          "balanced_accuracy": 0.4827850221721128,
+          "weighted_f1": 0.5191822080746504,
+          "per_class": {
+            "low": {
+              "support": 499,
+              "predicted": 156,
+              "precision": 0.5769230769230769,
+              "recall": 0.18036072144288579,
+              "f1": 0.2748091603053435
+            },
+            "medium": {
+              "support": 969,
+              "predicted": 1185,
+              "precision": 0.5130801687763713,
+              "recall": 0.6274509803921569,
+              "f1": 0.564531104921077
+            },
+            "high": {
+              "support": 957,
+              "predicted": 1084,
+              "precision": 0.5654981549815498,
+              "recall": 0.6405433646812957,
+              "f1": 0.600685938265556
+            }
+          },
+          "rows": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "columns": [
+            "low",
+            "medium",
+            "high",
+            "unclassified"
+          ],
+          "confusion_matrix": [
+            [
+              90,
+              261,
+              148,
+              0
+            ],
+            [
+              38,
+              608,
+              323,
+              0
+            ],
+            [
+              28,
+              316,
+              613,
+              0
+            ]
+          ]
+        },
+        "type": {
+          "accuracy": 0.8177319587628866,
+          "macro_f1": 0.8046221348353049,
+          "balanced_accuracy": 0.7965830953146027,
+          "weighted_f1": 0.7992529900605491,
+          "per_class": {
+            "Incident": {
+              "support": 986,
+              "predicted": 1247,
+              "precision": 0.7273456295108259,
+              "recall": 0.9198782961460447,
+              "f1": 0.812360053739364
+            },
+            "Request": {
+              "support": 666,
+              "predicted": 688,
+              "precision": 0.9665697674418605,
+              "recall": 0.9984984984984985,
+              "f1": 0.982274741506647
+            },
+            "Problem": {
+              "support": 530,
+              "predicted": 266,
+              "precision": 0.7142857142857143,
+              "recall": 0.3584905660377358,
+              "f1": 0.47738693467336685
+            },
+            "Change": {
+              "support": 243,
+              "predicted": 224,
+              "precision": 0.9866071428571429,
+              "recall": 0.9094650205761317,
+              "f1": 0.9464668094218416
+            }
+          },
+          "rows": [
+            "Incident",
+            "Request",
+            "Problem",
+            "Change"
+          ],
+          "columns": [
+            "Incident",
+            "Request",
+            "Problem",
+            "Change",
+            "unclassified"
+          ],
+          "confusion_matrix": [
+            [
+              907,
+              1,
+              76,
+              2,
+              0
+            ],
+            [
+              1,
+              665,
+              0,
+              0,
+              0
+            ],
+            [
+              336,
+              3,
+              190,
+              1,
+              0
+            ],
+            [
+              3,
+              19,
+              0,
+              221,
+              0
+            ]
+          ]
+        },
+        "high_recall": 0.6405433646812957
+      },
+      "en": {
+        "count": 3229,
+        "queue": {
+          "accuracy": 0.5382471353360173,
+          "macro_f1": 0.40934161915613465,
+          "balanced_accuracy": 0.3663256574909631,
+          "weighted_f1": 0.5151692233015903,
+          "per_class": {
+            "Technical Support": {
+              "support": 938,
+              "predicted": 1598,
+              "precision": 0.4799749687108886,
+              "recall": 0.8176972281449894,
+              "f1": 0.6048895899053628
+            },
+            "Product Support": {
+              "support": 608,
+              "predicted": 589,
+              "precision": 0.5059422750424448,
+              "recall": 0.4901315789473684,
+              "f1": 0.4979114452798663
+            },
+            "Customer Service": {
+              "support": 475,
+              "predicted": 472,
+              "precision": 0.4788135593220339,
+              "recall": 0.47578947368421054,
+              "f1": 0.47729672650475186
+            },
+            "IT Support": {
+              "support": 383,
+              "predicted": 206,
+              "precision": 0.6407766990291263,
+              "recall": 0.34464751958224543,
+              "f1": 0.44821731748726656
+            },
+            "Billing and Payments": {
+              "support": 314,
+              "predicted": 241,
+              "precision": 0.8547717842323651,
+              "recall": 0.6560509554140127,
+              "f1": 0.7423423423423423
+            },
+            "Returns and Exchanges": {
+              "support": 161,
+              "predicted": 25,
+              "precision": 0.96,
+              "recall": 0.14906832298136646,
+              "f1": 0.25806451612903225
+            },
+            "Service Outages and Maintenance": {
+              "support": 132,
+              "predicted": 72,
+              "precision": 0.8333333333333334,
+              "recall": 0.45454545454545453,
+              "f1": 0.5882352941176471
+            },
+            "Sales and Pre-Sales": {
+              "support": 102,
+              "predicted": 21,
+              "precision": 0.9523809523809523,
+              "recall": 0.19607843137254902,
+              "f1": 0.3252032520325203
+            },
+            "Human Resources": {
+              "support": 69,
+              "predicted": 4,
+              "precision": 1.0,
+              "recall": 0.057971014492753624,
+              "f1": 0.1095890410958904
+            },
+            "General Inquiry": {
+              "support": 47,
+              "predicted": 1,
+              "precision": 1.0,
+              "recall": 0.02127659574468085,
+              "f1": 0.041666666666666664
+            }
+          },
+          "rows": [
+            "Technical Support",
+            "Product Support",
+            "Customer Service",
+            "IT Support",
+            "Billing and Payments",
+            "Returns and Exchanges",
+            "Service Outages and Maintenance",
+            "Sales and Pre-Sales",
+            "Human Resources",
+            "General Inquiry"
+          ],
+          "columns": [
+            "Technical Support",
+            "Product Support",
+            "Customer Service",
+            "IT Support",
+            "Billing and Payments",
+            "Returns and Exchanges",
+            "Service Outages and Maintenance",
+            "Sales and Pre-Sales",
+            "Human Resources",
+            "General Inquiry",
+            "unclassified"
+          ],
+          "confusion_matrix": [
+            [
+              767,
+              79,
+              59,
+              16,
+              6,
+              1,
+              10,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              243,
+              298,
+              44,
+              18,
+              4,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              165,
+              65,
+              226,
+              9,
+              9,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              189,
+              30,
+              29,
+              132,
+              2,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              47,
+              16,
+              37,
+              8,
+              206,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              59,
+              38,
+              29,
+              5,
+              6,
+              24,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              38,
+              16,
+              8,
+              8,
+              2,
+              0,
+              60,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              34,
+              23,
+              20,
+              2,
+              3,
+              0,
+              0,
+              20,
+              0,
+              0,
+              0
+            ],
+            [
+              37,
+              12,
+              9,
+              5,
+              2,
+              0,
+              0,
+              0,
+              4,
+              0,
+              0
+            ],
+            [
+              19,
+              12,
+              11,
+              3,
+              1,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0
+            ]
+          ]
+        },
+        "priority": {
+          "accuracy": 0.6345617838340043,
+          "macro_f1": 0.5932594599127379,
+          "balanced_accuracy": 0.5839731672526531,
+          "weighted_f1": 0.621947684461764,
+          "per_class": {
+            "low": {
+              "support": 665,
+              "predicted": 298,
+              "precision": 0.714765100671141,
+              "recall": 0.32030075187969925,
+              "f1": 0.4423676012461059
+            },
+            "medium": {
+              "support": 1308,
+              "predicted": 1581,
+              "precision": 0.6027830487033523,
+              "recall": 0.7285932721712538,
+              "f1": 0.6597438560055382
+            },
+            "high": {
+              "support": 1256,
+              "predicted": 1350,
+              "precision": 0.654074074074074,
+              "recall": 0.7030254777070064,
+              "f1": 0.6776669224865695
+            }
+          },
+          "rows": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "columns": [
+            "low",
+            "medium",
+            "high",
+            "unclassified"
+          ],
+          "confusion_matrix": [
+            [
+              213,
+              290,
+              162,
+              0
+            ],
+            [
+              50,
+              953,
+              305,
+              0
+            ],
+            [
+              35,
+              338,
+              883,
+              0
+            ]
+          ]
+        },
+        "type": {
+          "accuracy": 0.8804583462372252,
+          "macro_f1": 0.8738963765218852,
+          "balanced_accuracy": 0.8612020648626497,
+          "weighted_f1": 0.8740066632440906,
+          "per_class": {
+            "Incident": {
+              "support": 1283,
+              "predicted": 1492,
+              "precision": 0.8049597855227882,
+              "recall": 0.936087295401403,
+              "f1": 0.8655855855855856
+            },
+            "Request": {
+              "support": 956,
+              "predicted": 968,
+              "precision": 0.9865702479338843,
+              "recall": 0.9989539748953975,
+              "f1": 0.9927234927234927
+            },
+            "Problem": {
+              "support": 647,
+              "predicted": 442,
+              "precision": 0.8144796380090498,
+              "recall": 0.5564142194744977,
+              "f1": 0.6611570247933884
+            },
+            "Change": {
+              "support": 343,
+              "predicted": 327,
+              "precision": 1.0,
+              "recall": 0.9533527696793003,
+              "f1": 0.9761194029850746
+            }
+          },
+          "rows": [
+            "Incident",
+            "Request",
+            "Problem",
+            "Change"
+          ],
+          "columns": [
+            "Incident",
+            "Request",
+            "Problem",
+            "Change",
+            "unclassified"
+          ],
+          "confusion_matrix": [
+            [
+              1201,
+              0,
+              82,
+              0,
+              0
+            ],
+            [
+              1,
+              955,
+              0,
+              0,
+              0
+            ],
+            [
+              285,
+              2,
+              360,
+              0,
+              0
+            ],
+            [
+              5,
+              11,
+              0,
+              327,
+              0
+            ]
+          ]
+        },
+        "high_recall": 0.7030254777070064
+      }
+    },
+    "status_counts": {
+      "ok": 5654
+    },
+    "latency_ms": {
+      "p50": 0.4125,
+      "p95": 0.462
+    }
+  }
+}

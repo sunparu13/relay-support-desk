@@ -1,97 +1,146 @@
-# Insurance Support Ticket Triage Agent
+# Relay · Customer support triage and resolution
 
-A local prototype that support tickets (as insurance background), then recommends an action route as well as asks for clarification. It does not execute actions or process follow-up replies.
+An English/German support desk with automatic routing or per-ticket mode selection, human approval and transactional assignment. The desk starts empty. It uses its own incident and knowledge register, with optional read-only metrics from an external Grafana MCP server. The separate offline benchmark evaluates classification and retrieval.
 
-## Setup
+[Tests, real generation and retrieval evaluation](TESTING.md) · [Vercel setup](VERCEL.md) · [Technical design](Technical_Document.md)
 
-Use Python 3.12. Tested on all MacOS (M1 with 16 GB RAM), Windows 11 (RTX3070 8GB), and Ubuntu 24.04. Run commands from the project root:
+## Open the console
 
-```bash
-python -m venv .venv # create virtual environment
-source .venv/bin/activate #activate virtual env
-python -m pip install -r requirements.txt #install required dependencies
-python dataset_download.py #download dataset
-hf download Qwen/Qwen3-1.7B --local-dir ./models/Qwen3-1.7B #download a model with given folder name
-```
-
-On Windows, activate virtual env with `.venv\Scripts\activate` instead. The dataset ([Customer IT Support dataset](https://www.kaggle.com/datasets/tobiasbueck/multilingual-customer-support-tickets)) download needs Kaggle authentication in default into `data/`.
-
-## Project Layout
-
-```text
-.
-├── README.md                   # Setup and usage instructions
-├── Technical_Document.md       # Tech Docu A-F
-├── requirements.txt            # Python dependencies
-├── main.py                     # CLI agent start
-├── triage_langgraph.py          # core functions and classes of agent
-├── prompt.py                   # agent text prompts
-├── evaluate.py                 # evluation agent with customized metrics and human evaluation method
-├── dataset_download.py         # Kaggle download
-├── data_overview.ipynb          # Dataset overview
-├── langgraph_export.py         # Workflow diagram export
-├── triage_graph.png            # Exported workflow diagram
-├── tests/
-│   ├── test_agent_workflow.py   # Scenario tests based on pytest
-│   └── scenario_review_20_cases_Qwen3-1.7B_thinking.csv
-├── triage_results/             # Saved agent predictions
-├── evaluation_results/         # Evaluation for saved predictions
-├── triage_human_review_2026-11-07_18-20-04_300_Qwen3-1.7B_thinking.csv #generated human review within evalluation
-├── data/                       # Downloaded datasets (not committed)
-└── models/                     # Local generation and embedding models (not committed)
-```
-
-## Run Triage Agent
-In terminal, run the following command to start the agent (Note: for RAG, download embedding model first):
-```bash
-python main.py --input_csv ./data/aa_dataset-tickets-multi-lang-5-2-50-version.csv --limit 300 --model_path ./models/Qwen3-1.7B --embedding_model ./models/Qwen3-Embedding-4B --thinking --generation_seed 42 --history_size 5000 --rag --rag_top_k 3
-```
-
-The recommended configuration is **Qwen3-1.7B with thinking**, based on performance, running devices and running time. More detail in [Technical Document - Results and Limitations](Technical_Document.md#saved-experiment-results).
-
-Tickets are processed sequentially. The default dataset is `data/aa_dataset-tickets-multi-lang-5-2-50-version.csv`. Omitting `--thinking` disables reasoning mode. `--data_shuffle_seed 42` fixes ticket selection. Use `--generation_seed 42` to also seed model generation. Outputs may still vary across hardware and software environments. Use `--limit` to control how many ticket you want to triage in one script run. Run `python main.py --help` for more detailed explanations of each argument.
-
-Results include `ticket_id`, `text_content`, `topic`, `urgency`, `decision`, `classification_reason`, `next_action`, `status`, and `notes`. When RAG is enabled, results also include `retrieved_ticket_ids`. They are saved under `triage_results/` with a timestamped filename.
-
-### Optional Historical Retrieval
-An embedding model is required. Here use [Qwen3-Embedding-0.6B](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) (default) or [Qwen3-Embedding-4B](https://huggingface.co/Qwen/Qwen3-Embedding-4B).
+Use Python 3.12 from the repository root. No model or dataset download is required for the baseline.
 
 ```bash
-hf download Qwen/Qwen3-Embedding-0.6B --local-dir ./models/Qwen3-Embedding-0.6B
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
-With `python main.py --xxx --rag --rag_top_k 3 --history_size 5000`, the classifier retrieves up to `rag_top_k` (default: 3) historical tickets from a local Chroma index. Normal triage uses `TicketDataset.load_ticket()`, which returns only ID, text, and language. RAG loads historical reference fields separately with `load_ticket(include_history=True)`. 
 
-The default history is 5,000 randomly sampled tickets, after excluding the IDs of all tickets selected for the current run. `RecursiveCharacterTextSplitter` splits long tickets into 1000 character chunks with 100 character overlap. Based on the stats in `data_overview.ipynb`, chunk size is enough to contain an entire ticket in most cases. Priority, queue, type, and tags are historical references, not answers for the current ticket.
+Open [the support desk](http://127.0.0.1:8000) or [operations](http://127.0.0.1:8000/assets/monitor.html). The app uses FastAPI with a Starlette fallback. By default SQLite stores the data in `runs/support.sqlite3`. Use `DATABASE_URL` for PostgreSQL, or run `docker compose up --build` for a loopback-only PostgreSQL installation. Choose a fresh database for live intake. Previously seeded tickets are never silently deleted or counted as new investigations.
+
+### Gemini setup
+
+Copy `.env.example` to `.env` if the file is absent. Fill in `GEMINI_API_KEY` locally and restart the server. The backend uses the [Gemini OpenAI-compatible endpoint](https://ai.google.dev/gemini-api/docs/openai) with `gemini-3.1-flash-lite` by default. Override with `GEMINI_MODEL`. The console prioritizes explicit CHAT settings, then LOCAL_MODEL_PATH, then Gemini. An empty Gemini key disables this integration. Keep the key out of client code, logs and commits.
+
+Use `python evaluate_resolution.py --compare --chat --group all --output runs/gemini.json` for the four-mode evaluation with a configured endpoint. Calls send scenario text and evidence to the provider and may incur costs.
+
+### Routing modes
+
+Choose a mode in **New ticket**. Open **Compare modes on this ticket** to run another investigation without changing the saved ticket, review state or operations. Each click uses current evidence and can incur model costs. Preview results are temporary. For a controlled comparison, run `python evaluate_resolution.py --compare --group all --chat` with a configured endpoint. See [evaluation instructions](TESTING.md#compare-the-routing-policies) for local and individual runs.
+
+- **Baseline** uses rules or the optional `USE_BASELINE=1` TF-IDF classifier. Read tools follow a deterministic sequence. No LLM is called. This is the default in New ticket and the API, even with a model configured.
+- **Workflow** calls the same LLM classifier as Agent once per investigation. Tool order and stopping decisions follow fixed rules. A new customer reply or retry starts another investigation.
+- **Agent** becomes selectable in **New ticket** when `CHAT_BASE_URL` and `CHAT_MODEL` identify a chat-completions server supporting JSON responses and required function calls. Set `CHAT_API_KEY` if needed. The model sees ticket text and evidence. Use an authorized endpoint. Alternatively install the optional model requirements and set `LOCAL_MODEL_PATH` for local Qwen with constrained JSON step selection.
+- **Auto** combines the three paths. A local English/German rule set chooses the investigation mode before inference. A service reply or retry reruns this policy. The inbox displays the reason, selected path and number of model calls.
+- Explicit overrides persist through clarification and retry. A missing model cannot silently convert an agent ticket into a workflow ticket. If model inference fails the reviewer can retry or assign manually. The model never writes to the database directly.
+- A reviewer performs each assignment or incident link in the desk database. **Recheck** refreshes stale proposals. The console keeps customer updates separate from internal notes. High-priority open tickets appear first. A disagreement between the classifier and the topic rule prompts review without changing the prediction. Email delivery and third-party ticket writes are outside this application.
+
+API clients can send `mode` as `auto`, `baseline`, `workflow` or `agent`. **Migration** — change explicit `workflow` requests to `baseline` to retain the previous zero-LLM behavior. Existing saved offline requests remain offline. The other three choices require a configured model and can transmit ticket content to it. `requested_mode` records the selection. `mode` on a completed investigation records the actual route. Older monitoring rows labeled workflow predate this change.
+
+### Incident register and knowledge articles
+
+Use `DESK_SERVICES` to configure the comma-separated service list, defaulting to Workspace and Analytics. Use the same setting and database for the desk and catalog commands. Import real records from JSON Lines with one object per line. Each row commits independently.
 
 ```bash
-hf download Qwen/Qwen3-Embedding-4B --local-dir ./models/Qwen3-Embedding-4B
-
-python main.py --thinking --rag --limit 300 --generation_seed 42 \
-  --embedding_model ./models/Qwen3-Embedding-4B
+python catalog.py incident < incidents.jsonl
+python catalog.py article < articles.jsonl
+# For Compose, run the importer alongside the desk
+docker compose exec -T desk python catalog.py article < articles.jsonl
 ```
-Chroma indexes and history metadata are cached in `.cache/triage_rag/`.
 
-## Evaluate Saved Results
+| Field | Accepted values |
+|---|---|
+| id, service, topic | Stable ID, enabled service, and one of login, billing, availability, product or other |
+| Incident fields | summary, state (Investigating, Identified, Monitoring or Resolved), optional error_code |
+| Article fields | title, steps (list of strings), approved (defaults to false) |
+| revision | Omit for new records. Send the previous revision with the full updated record to resolve, correct or withdraw it |
 
-Run the following command in terminal for a basic evluation on a saved triage result file:
+No records are seeded. A missing incident is a negative lookup in the register, never a service health guarantee. For login and availability, the desk checks symptom wording before proposing a link. If any candidate has an error code, all candidates must have codes and exactly one must match a complete token in the report. Ambiguous matches go to manual review. Catalog changes in the same service and topic invalidate pending approvals. Click **Recheck** on existing proposals after upgrading. Articles must match the service and topic and be published. The default lightweight BM25 search reads current records. With local model dependencies installed you can enable the shared retriever in the running app.
 
 ```bash
-python evaluate.py --result_json triage_results/triage_results_2026-11-07_18-20-04_300_Qwen3-1.7B_thinking.json
+# After training the tiny model below
+KB_RETRIEVAL=hybrid KB_EMBEDDING=models/tiny KB_RERANKER=models/tiny python -m uvicorn app:app
 ```
 
-Metrics cover technical failures/errors, urgency agreement with original priorities, and action agreement with selected reference queues. Action agreement is a partial reference, not overall business correctness. Details in [Technical Document - Metrics and Monitoring](Technical_Document.md#metrics-and-monitoring) Reports are in the folder `evaluation_results`.
+`KB_MIN_SCORE` optionally rejects low scores. Validate on your own articles before enabling it. An optional, separate classification index uses `HISTORY_RETRIEVAL`, `HISTORY_EMBEDDING`, `HISTORY_RERANKER` and `HISTORY_MIN_SCORE` in both LLM modes. It requires the training dataset. Historical examples may be sent to the configured model.
 
-### Human Offline Evaluation
+### Monitoring and Grafana MCP
 
-Add `--human_review_csv --num_initial_eval 10` to the evaluation command. Modify `--num_initial_eval 10` to control how many tickets you want to evaluate. For the first-time evaluation execution, `triage_human_review_<input suffix>.csv` in the project root is generated and ends with `pending` status. Then you can fill scores for all four `*_eva` columns with integers: **1 unacceptable, 2 mostly unacceptable, 3 partially accepted, 4 mostly accepted, 5 fully accepted**. Rerun the same command and answer `n` to score so that metrics can be automatically calculated and exit/finish the evaluation. Answer `y` to append more tickets if you want. 
+Operations shows requested and actual modes separately for saved investigations and previews. Previews only update anonymous counters. Unmetered calls have no reported token usage. The totals cover newly recorded runs and exclude historical calls before this upgrade.
 
-Note:Blank or invalid scores can lead to the review pending. The default pass threshold is at least 4 in every dimension.
+The built-in [monitor](http://127.0.0.1:8000/assets/monitor.html) works without Docker. The [Grafana dashboard](ops/grafana/relay.json) and external MCP server use a separate Compose overlay. Run the following instead of the standalone server on port 8000.
 
-The included 100-ticket review ([csv_link](triage_human_review_2026-11-07_18-20-04_300_Qwen3-1.7B_thinking.csv)) was scored by an **AI assistant** to replace human effort due to the limit time of this assignment.
-
-## Scenario Tests
-Run the command in terminal to start the automatic test
 ```bash
-python -m pytest tests/test_agent_workflow.py -v -s
+python ops/start.py
 ```
-Change `MODEL_PATH`, `THINKING`, and `RAG` in the test file for another configuration. The CSV ([csv_link](tests/scenario_review_20_cases_Qwen3-1.7B_thinking.csv)) in `tests/` supplies empty-input test, five normal, five short, five complex, and five scope-boundary cases. Tests check actions and output consistency. `expected_action` contains test assumptions, not the dataset ground truth labels. The CSV's `actual_*` fields come from saved predictions. Pytest generates fresh outputs. 
+
+The starter creates local credentials in the ignored `.env.monitor`, provisions a dedicated Grafana Viewer service account, starts PostgreSQL, Relay, Prometheus, Grafana and the official Grafana MCP container, then checks the dashboard and one real query. Sign in to [Grafana](http://127.0.0.1:3000/d/relay-operations) as admin with RELAY_GRAFANA_PASSWORD from that file. Keep the file private and retain it with the local volumes. To stop the stack without deleting data run `docker compose --env-file .env.monitor -f compose.yaml -f compose.monitor.yaml down`.
+
+For an existing deployment, see [monitoring setup](ops/README.md). Local access is for a trusted workstation. Use the hosted authentication gate or a private authenticated proxy before sharing the console.
+
+## Explore the data
+
+```bash
+python dataset_download.py
+```
+
+This reuses the [Kaggle v14 dataset](https://www.kaggle.com/datasets/tobiasbueck/multilingual-customer-support-tickets/versions/14) or downloads it when missing. Configure Kaggle access if prompted. Open [data_overview.ipynb](data_overview.ipynb) in VS Code with the virtual environment kernel. The executed notebook includes distribution charts, missing values, normalized template overlap, language and priority breakdowns, split checks and confusion matrices.
+
+The split has 22,631 training, 302 development and 5,654 test tickets. The original 300 reviewed tickets and 2 matching variants stay in development. Choose changes on development data. The test set has already been used for the published comparison. Reserve a fresh holdout before making new claims after iterative tuning.
+
+## Run the benchmark
+
+```bash
+python main.py --method tfidf --split dev
+python main.py --method majority --split test
+python main.py --method tfidf --split test
+python main.py --method balanced --split test
+python evaluate.py --results runs/balanced_test.jsonl
+```
+
+Every prediction is appended, flushed and synced to JSONL. Restart the same command after an interruption. Only an incomplete trailing record is truncated. Completed errors remain in the evaluation. Use a fresh `--output runs/another.jsonl` for a new experiment or changed settings. Use one writer per output. A quick smoke run can use `--limit 20 --output runs/smoke.jsonl`. Reports go next to the predictions. [reports](reports/) contains the reference results used in the notebook.
+
+| Method | Queue accuracy | Queue macro-F1 | Priority macro-F1 | High recall | Type macro-F1 |
+|---|---:|---:|---:|---:|---:|
+| Majority | 29.29% | 0.0453 | 0.1914 | 0.00% | 0.1432 |
+| TF-IDF + logistic regression | 49.77% | 0.3524 | 0.5458 | 67.60% | 0.8444 |
+| TF-IDF + balanced logistic regression | 49.17% | 0.4946 | 0.5836 | 63.44% | 0.8588 |
+
+The unweighted classifier predicted General Inquiry once and got it right, with only 1/81 recall. Class weighting found 42/81, at 42/109 precision. The weighted classifier's German and English queue macro-F1 were 0.4060 and 0.5595. Review the underlying labels before deploying any routing policy. The weighted model loses some high-priority recall and is not an across-the-board winner.
+
+### Optional historical retrieval
+
+Run retrieval without a generator on a CPU. After installing the project requirements and downloading the dataset, train a tiny shared embedding and cross-encoder model locally.
+
+```bash
+python -m pip install torch
+python tiny_retrieval.py
+python evaluate_retrieval.py --methods tfidf bm25 dense hybrid --compare_reranker --reranker models/tiny --min_score 0.9 --judgments tests/cases/relevance_lite.csv --output runs/lite
+```
+
+[The pilot](reports/retrieval_lite.json) compares eight configurations. Dense and hybrid each returned 44 directly relevant examples in 60 slots on 20 development queries. Adding the tiny cross-encoder to hybrid reduced that count to 41. The threshold is illustrative. [Testing](TESTING.md#4-retrieval-diagnostics) explains the AI judgments, limitations, CPU presets and generation comparison.
+
+For a separate optional generation run, keep model settings identical across the two commands.
+
+```bash
+python -m pip install -r requirements-llm.txt
+hf download Qwen/Qwen3-0.6B --local-dir ./models/Qwen3-0.6B
+python main.py --method llm --model_path models/Qwen3-0.6B --limit 20 --output runs/qwen-small.jsonl
+python main.py --method llm --model_path models/Qwen3-0.6B --retrieval dense --limit 20 --output runs/qwen-small-dense.jsonl
+```
+
+Use `--retrieval hybrid --reranker models/tiny` to try fusion and reranking. All modes index training examples only. The new retrieval path fingerprints the index text and retrieval weights. Keep the generator directory immutable across restarts. The legacy `--rag` option still uses Chroma and requires local Qwen3-Embedding-0.6B weights. Neither path adds model downloads to the hosted app.
+
+## Test the workflow
+
+```bash
+python -m pytest -q
+node tests/console.js  # optional, Node 20+ and the active Python environment
+python evaluate_resolution.py
+python langgraph_export.py
+```
+
+The seven original scripted sandbox scenarios check the initial decision, durable target, terminal state, unexpected writes and duplicate writes. See [local workflow results](reports/resolution_rules.json). A simulated reviewer supplies a team for manual cases. These are functional checks only. Run `evaluate_resolution.py --model_path ./models/Qwen3-1.7B` to compare a model on the same fixtures.
+
+Use `python evaluate_resolution.py --group all --check` to include nine more edge cases. See [TESTING.md](TESTING.md) for the opt-in full model suite, the separate 20-ticket generation set and the top-k review process.
+
+See [Technical_Document.md](Technical_Document.md) for the architecture, data assumptions and remaining limitations.

@@ -1,89 +1,78 @@
-# Technical Document
+# Support desk design
 
-## A. Problem Understanding
+## Decisions and ownership
 
-### Business Problem
-Insurance support teams need to understand incoming requests and assign them with topic and urgency as well as decide how each ticket should be handled for downstream routing. Manual triage can lead to inconsistent priorities and incorrect routing, delaying responses and increasing the transfer cost among different departments/teams. I interpret this task as automating the initial triage process. The prototype acts as a decision-support agent: it classifies the main topic, assesses urgency, and recommends a next action, such as self-service guidance, claim handling, billing or technical support, or supervisor review. When missing information or unclear prevents a useful triage decision, a targeted clarification question should be proposed. The scope of this task covers the initial assessment and routing handling recommendation. However, the ticket resolving and processing follow-up replies are out of the task prototype.
+The offline benchmark asks whether a predictor can reproduce the historical queue, priority and type. The support desk asks whether the system can find evidence and perform an approved action. Ticket 11481 illustrates the difference. Its historical queue is Customer Service. An active sign-in incident may justify linking the same request to an incident in a simulated environment.
 
-### Assumptions
+| Component | Responsibility |
+|---|---|
+| ticket_data.py | Normalize text, validate labels, separate training, development and test data |
+| baseline.py | Fit a majority predictor or TF-IDF logistic regression |
+| main.py and evaluate.py | Persist a prediction after each ticket and score the entire selected split |
+| local_model.py and prompt.py | Optional local inference and legacy Chroma lookup |
+| retrieval.py and evaluate_retrieval.py | Training-only search, rank fusion, optional reranking, score filtering and evidence review |
+| tiny_retrieval.py and lite_models.py | Local contrastive training and optional quantized ONNX adapters |
+| triage_langgraph.py | One structured label assessment, followed in the service by bounded investigation |
+| support_tools.py and catalog.py | Read-only scoped lookups and an operator-only import CLI |
+| mcp_client.py and monitoring.py | External Grafana MCP and persisted operational measurements |
+| ticket_service.py | Validate state transitions, guard and verify writes, preserve feedback |
+| app.py and web/ | Serve the review interface and JSON endpoints |
 
-- The general IT/customer support tickets are treated as requests submitted to an **insurance** service support department. **The ticket original facts should be kept and never fake or create facts for various themes**. A primary topic will be identified from the content, and if no topic or urgency level can be determined, it will be marked as null.
-- Using the dataset's original priorities and queues as references for the insurance triage decisions is an **evaluation assumption**.
-- Urgency is scored by the ticket impact and time pressure: High for severe disruption, unresolved serious risks, or critical deadlines. Medium for other problems needing attention. Low is mostly for routine inquiries.
-- Unclear or missing information triggers the clarification only when routing judgement is prevented, otherwise, a routing recommendation can be given.
+## Investigation and review
 
-## B. Data and Preprocessing
-### Data Introduction
-I use `aa_dataset-tickets-multi-lang-5-2-50-version.csv`: 28,587 records labeled English or German. All runs use the same 300 tickets in the same order, selected with shuffle seed 42 (181 English, 119 German, according to language mark, although some are wrongly marked in the original dataset). This exceeds the required 200 outputs while keeping local inference manageable. Both languages are retained without translation. The input text for triage agent includes `subject`and `body`. For RAG, other fields (language, queue, type, priority etc.) are as metadata and are as part of the input alongside retrieved text chunks. 
+```mermaid
+flowchart TD
+    A["Incoming ticket"] --> B["Assess"]
+    B --> C{"Next step"}
+    C -->|New evidence needed| D["Read service or article"]
+    D --> C
+    C -->|Missing service| E["Wait for customer"]
+    E -->|Reply| B
+    C -->|Outside playbook| F["Manual routing"]
+    C -->|Proposal| G["Wait for approval"]
+    G -->|Reject| F
+    G -->|Approve| H["Check version and target"]
+    F -->|Select queue| H
+    H --> I["Write and verify"]
+    I --> J["Record feedback"]
+```
 
-### Data Processing
-1. The dataset is loaded using Python's `csv.DictReader`.
-2. `subject` and `body` fields are chosen, Windows and older Mac line endings are converted to `\n`, Then the leading and trailing whitespaces are removed. This helps provide consistently formatted input.
-3. `subject` and `body` after step 2 are combined using `Subject:` and `Body:`. This helps clarify the content summary and detail part. `text = ""` empty string when both fields are empty. This help avoid identifyting `Subject:` and `Body:` alone as content. Other fields keep original.
+The baseline uses deterministic routing. LLM workflow shares its playbook and calls the agent's classifier once. Auto first checks local signals in routing.py. Missing service on a login or availability issue triggers clarification. Multiple topics with a known service, repeated troubleshooting or an outage after an update can trigger agent investigation. Unknown topics, urgency, other context and messages over 45 words trigger LLM workflow. Short single-topic requests otherwise use baseline. These uncalibrated heuristics can miss paraphrases or misread negation. Multiple topics restrict the system to evidence collection and manual review because the transaction permits only one final operation.
 
-## C. Architecture and Tools
+A model call counter measures attempted classification and planning invocations, including failed attempts. It excludes embedding and reranking. Chat responses supply optional usage fields. Local generation counts input and generated token IDs. Missing usage is recorded separately. No price estimate is inferred.
 
-### Architecture
-The agent uses a hybrid architecture that combines an LLM-based reasoning with a rule-based workflow control mechanism. The LLM makes decisions, while manual if-else deterministic rules select the workflow branch and validate the output labels and required fields. LangGraph orchestrates the overall workflow using nodes, edges, and conditional routing. Its main components are:
-- **Ticket preparation:** preprocess the ticket and detects empty tickets.
-- **Optional historical retrieval:** retrieves similar historical tickets and their metadata to provide classification prediction (first LLM use).
-- **Classification and assessment:** a local LLM determines the topic, urgency, and whether to futher recommend an action, request clarification, or route directly human review.
-- **Workflow routing:** conditional graph edges select the next step based on the assessment.
-- **Action or clarification generation:** the second LLM call generates a handling recommendation or a clarification question for unclear or missing information. The human review branch in parallel records an escalation directly.
-- **Validation and output:** validates required fields and allowed values. The workflow then assembles the structured result for JSON export. Runtime or output-validation errors produce an error result and can end the workflow. 
+The optional chat planner selects one allowlisted function at a time. Local Qwen uses JSON step selection. The server derives the service, topic, query and target from state. Every lookup is available at most once in an investigation. The application stores each ticket's mode. A reviewer handles ambiguity and authorizes every proposed action. The scope classifier and extraction of attempted steps still use English and German heuristics.
 
-### Tools and Model Choice
-#### Tools
-**PyTorch:** provides local tensor computation and inference; **HuggingFace Transformers:** can load pretrained models and tokenizers and supports text generation; **LangGraph:** systematically orchestration agent workflow with node and conditional edges; **Sentence Transformers:** runs the local Qwen3 embedding models to encode historical text chunks and query tickets for semantic retrieval; **Chroma:** local vector storage and similarity search. Fits our data need: no need for a database server; **LangChain:** use for text splitting and integrates embedding generation with Chroma; **scikit-learn:** provides metrics calculation (accuracy, precision, recall, F1) for evaluating saved predictions; **pytest:** automate the scenario tests and workflow assertions.
-#### Models
-**Qwen3-1.7B:** a lightweight model that enables local inference with less weight memory than the tested 4B and 9B alternatives. Besides, its input and output max token limit can meed our ticket demands. Furthermore, it has the ability to process multilingual text, and it can cut huge running time, especially when thinking mode is on. For comparison, I also try larger models including **Qwen3.5-4B** and **Qwen3.5-9B** without thinking; **Qwen3-Embedding-0.6B / 4B:** provide embeddings for multilingual ticket retrieval. The 0.6B model is the lighter default. 4B was tested as a alternative with higher resource requirements.
+Service and topic select the active incidents and approved articles. An operator publishes new revisions independently of the model. The MCP client can query only an aggregate of Relay's service backlog through the external Grafana server. Unavailable, empty or stale readings remain visible. No customer message is sent to Grafana. A failed model or local lookup is retryable. Optional Grafana outages do not block the other tools.
 
-## D. Agentic Workflow and Behavior
-### Orchestration
-<p align="center">
-  <img src="triage_graph.png" alt="Agent workflow" width="280">
-</p>
-Above graph shows the orchestration. Fixed line indicate normal directional connection while dash line indicates conditional edge. The first LLM inference produces topic, urgency, decision, and reason. Then, LangGraph routes the assessment to one of three branches based on the decision:
+An atomic version-zero insert reserves the request key and persists the input before inference. If the worker exits, the ticket stays visible. A reviewer can retry or assign after three minutes. A late worker cannot overwrite the winning version. The app persists the proposal, evidence, events and final operation. While waiting, no worker needs to remain active. A service reply starts a new bounded investigation on the saved ticket. It does not replay a model's hidden reasoning. Approval loads the saved proposal and validates the version. Each investigation captures a catalog version before reading evidence. Publication increments the version for that service and topic in the same transaction as the catalog change. Approval locks and compares that version, including for previously empty scopes. A change or a legacy proposal with no version requires a recheck. Publish only through TicketStore.publish or catalog.py. Direct SQL edits bypass this protection. Rejection records a note without creating a business operation. A manual assignment explicitly names the receiving team.
 
-- **recommend:** for this decision, the workflow then executes a second LLM inference selects FAQ/self-service, claim handling, billing, technical support, or supervisor escalation.
-- **clarify:** for this decision, the workflow then executes a second LLM inference generates a targeted question when missing information or unclear problem is assessed.
-- **review:** for this decision, the workflow records supervisor escalation with the assessment reason, with no futher LLM call.
+The review endpoint uses optimistic concurrency. Each transaction updates the expected ticket version and inserts at most one final operation per ticket. A readback mismatch rolls back the transaction. This guarantee is limited to the desk database. Remote writes would need downstream idempotency and reconciliation. Feedback is an audit event and does not automatically relabel training examples.
 
-Each branch then reaches END. If a handled exception is encountered during the clarification or next-action routing recommendation, the workflow will record `status=“error”` (including error type and details) and then transition to the END state. If an unhandled exception is encountered, including cases where initial classification fails, the execution stops. Empty tickets receive a fixed clarification question without an LLM call and direct to END.
+## API
 
-It is noted that the escalation to human supervisor/human review is available at two stages. Initial assessment can route requests directly to human review when the need is already clear, avoiding an unnecessary LLM call for next-action routing recommendation. During action recommendation, which is the second stage, escalation still remains available, and its intention is to differentitate the case that human handling is more appropriate comparing with the other actions.
+| Method | Path | Purpose |
+|---|---|---|
+| GET | /metrics | Prometheus exposition of status, backlog, latency, catalog and calls |
+| GET | /api/monitor | JSON aggregate dashboard |
+| GET | /api/monitor/grafana?service=... | On-demand external reading |
+| GET | /api/tickets | List tickets with evidence and supported queues |
+| POST | /api/tickets | Create with subject, body, optional service, mode (baseline, workflow, agent or auto) and language. An optional UUID Idempotency-Key prevents duplicate creation |
+| POST | /api/tickets/{ticket_id}/preview | Investigate with a required mode and current version. Returns evidence and a proposed decision without saving an event. A stale version returns 409. Model calls and live reads may occur |
+| POST | /api/tickets/{ticket_id}/review | Submit version, action and applicable note, queue or service |
 
-LLM-based methods determine topic, urgency, and the workflow decision, then generate either a recommended action or a clarification question with the goal of obtaining unclear or missing information. If RAG is enabled, an embedding model represents ticket text for vector-similarity-based retrieval. This encoding process can belong to ML-method.
+Review actions are approve, reject, assign, reply, retry and feedback. On reply, service is mandatory and customer_message is optional. Only customer text enters the new classification and routing context. When a customer explicitly resolves a login-only issue, the new message replaces the old issue for investigation. The original remains in history. Notes stay internal. Feedback accepts an optional outcome of confirmed, wrong_team, wrong_incident, missing_evidence or other. Stale versions return HTTP 409. Invalid fields return HTTP 422. Assignment, rejection and feedback require a note. The sample app simulates both customer and reviewer roles in a single console.
 
-Deterministic rules handle empty tickets, validate required fields and allowed values (e.g. lower letter), and route further execution according to the LLM's decision. For the insurance business logic and criteria, they are written in prompts and can be interpreted by LLM instead of classical if-else rules.
+## Evaluation protocol
 
-## E. End-to-End Testing and Evaluation
+Normalize line endings and group body variants differing in case, punctuation or numeric values. Keep the original seed-42 development sample and matching groups separate. Partition the remainder within queue, language and priority strata using the first row of each group. This controls exact template reuse but cannot detect every paraphrase. Row IDs are meaningful only with the same CSV fingerprint.
 
-### Tests and Metrics
+Per-class precision is undefined when there are no predictions for a class. Recall is undefined when there are no reference examples. Reports use null for those cases. Macro-F1 averages over classes with reference support. The matrix includes an unclassified column. Failures count against recall and accuracy. Latency covers one prediction, excluding fitting, model loading and disk sync. Scenario latency includes investigation and the simulated review.
 
-I use Pytest as test framework to runs 5 [scenarios](tests/scenario_review_20_cases_Qwen3-1.7B_thinking.csv) through the triage agent workflow. Each scenario includes five cases, and the scenario includes normal requests, very short requests, long and complex problems, and scope boundaries. Additionally, an empty input is tested. Model, thinking, and RAG settings are configurable. The evaluation metrics include: 
-- recorded errors counts and rates
-- priority-urgency agreement accuracy, macro precesion/recall/F1, and High-priority recall. Missing or invalid urgency predictions count as incorrect.
-- queue-action agreement measured by accuracy/macro precesion/recall/F1. Partial mappings are "queue_to_action": {
-          "Billing and Payments": "Forward to billing team",
-          "Technical Support": "Forward to technical support",
-          "IT Support": "Forward to technical support"}.
+## Before external use
 
-### Experiment Results
-
-Every run covers 300 tickets. Queue-action agreement covers 148 tickets. T/NT means thinking/non-thinking. Experiment results are documented in [the results summary](evaluation_results/result.md). Overall, 1.7B-thinking model with RAG shows a better performance, and larger embeddings show no consistent advantage. Additionally, clarifications fall from 33–35 in the 1.7B-thinking baselines to 6–7 with RAG, although this alone cannot fully indicate a better routing. 
-
-It can be observed that the metric performance is relativ low than expected. Possible reason could be: 1. original urgency criteria may differ from the prompt; 2. the logic of general IT services and insurance fields are different, fixed mapping cannot establish full business correctness: in some cases, ground truth for IT servicve ticket is suitable but can be totally different when understanding in insurance concept. Although business boundaries, mappings, and concepts are described in prompts, LLM inference can not always provide ideal result as expected; 3. a stronger model could be much better under partial metrics, e.g. with 9b model, even without thinking and RAG support. 
-
-## F. Limitations and Improvements
-### Limitations
-**Technical:** The current implementation processes is designed as one ticket at a time in sequence. It is due to the local machine hardware. Besides, the prototype does not execute actions or handle follow-up replies, which is consistent to the assignment scope. Future enhancements could incorporate tool calling to carry out  corresponding actions.
-
-**Data and quality:** this limitation has already be mentioned in the last paragraph of [Experiment Results](#saved-experiment-results).
-
-### Improvement with two more weeks:
-The top priority is to improve agent performance based on current metrics. One approach is to swap in a more powerful model, though hardware limitations may make this difficult to validate. In addition, further testing and analysis will be conducted to identify the ticket type and language in which errors occur, and corresponding strategies will be added to the prompt or search constraints will be implemented.
-
-The rest involves standardization tasks, integrating a UI, and completing a local deployment.
-
-
+- Automate ingestion from authorized incident and knowledge sources if needed. Enforce reviewer roles, ticket ownership, approval expiry and privacy controls.
+- Add a durable intake queue, retry budgets and timeouts for slow model calls. Investigations currently run synchronously after intake. The three-minute recovery window can overlap a slow model call.
+- Add pagination and structured tracing with redaction, monitor changes by language and measure latency under concurrent load. Use a dedicated migration process for schema changes.
+- Validate multilingual intent detection and troubleshooting extraction on adjudicated examples, including negation, ambiguous requests and conflicting signals. The small scenario suite cannot establish operational accuracy.
+- Evaluate retrieval against relevance judgments, compare tool order and cost with the fixed workflow, and measure manual intervention on representative traffic before expanding automation.

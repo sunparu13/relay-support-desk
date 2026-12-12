@@ -1,0 +1,36 @@
+services:
+  desk:
+    environment:
+      GRAFANA_MCP_URL: http://grafana-mcp:8000/mcp
+      MCP_GRAFANA_SERVER_TOKEN: ${MCP_GRAFANA_SERVER_TOKEN:?Set the MCP caller token}
+      GRAFANA_DASHBOARD_URL: http://127.0.0.1:3000/d/relay-operations
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - relay-metrics:/prometheus
+  grafana:
+    image: grafana/grafana:12.3.0
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${RELAY_GRAFANA_PASSWORD:?Set a local Grafana password}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - relay-grafana:/var/lib/grafana
+      - ./ops/grafana/datasource.yaml:/etc/grafana/provisioning/datasources/relay.yaml:ro
+      - ./ops/grafana/provider.yaml:/etc/grafana/provisioning/dashboards/relay.yaml:ro
+      - ./ops/grafana/relay.json:/etc/relay/relay.json:ro
+  grafana-mcp:
+    image: grafana/mcp-grafana:2.7.0
+    command: ["-t", "streamable-http", "--address", ":8000", "--allowed-hosts", "grafana-mcp:8000", "--enabled-tools", "prometheus", "--disable-write"]
+    environment:
+      GRAFANA_URL: http://grafana:3000
+      GRAFANA_SERVICE_ACCOUNT_TOKEN: ${GRAFANA_SERVICE_ACCOUNT_TOKEN:-}
+      MCP_GRAFANA_SERVER_TOKEN: ${MCP_GRAFANA_SERVER_TOKEN:?Set the MCP caller token}
+    depends_on:
+      - grafana
+volumes:
+  relay-metrics:
+  relay-grafana:

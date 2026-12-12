@@ -1,0 +1,58 @@
+{
+  "uid": "relay-operations",
+  "title": "Relay · Support operations",
+  "schemaVersion": 39,
+  "refresh": "15s",
+  "time": {"from": "now-6h", "to": "now"},
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "Open tickets",
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 5},
+      "datasource": {"type": "prometheus", "uid": "relay-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(relay_open_tickets{job=\"relay\"})", "instant": true}]
+    },
+    {
+      "id": 2, "type": "stat", "title": "Active incidents",
+      "gridPos": {"x": 6, "y": 0, "w": 6, "h": 5},
+      "datasource": {"type": "prometheus", "uid": "relay-prometheus"},
+      "targets": [{"refId": "A", "expr": "relay_active_incidents{job=\"relay\"}", "instant": true}]
+    },
+    {
+      "id": 3, "type": "stat", "title": "Published guides",
+      "gridPos": {"x": 12, "y": 0, "w": 6, "h": 5},
+      "datasource": {"type": "prometheus", "uid": "relay-prometheus"},
+      "targets": [{"refId": "A", "expr": "relay_approved_articles{job=\"relay\"}", "instant": true}]
+    },
+    {
+      "id": 4, "type": "stat", "title": "Prometheus scrape health",
+      "gridPos": {"x": 18, "y": 0, "w": 6, "h": 5},
+      "datasource": {"type": "prometheus", "uid": "relay-prometheus"},
+      "targets": [{"refId": "A", "expr": "up{job=\"relay\"}", "instant": true}]
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "Tickets by status",
+      "gridPos": {"x": 0, "y": 5, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "relay-prometheus"},
+      "targets": [{"refId": "A", "expr": "relay_tickets{job=\"relay\"}", "legendFormat": "{{status}}"}]
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "Investigation p95 · last 500 runs",
+      "gridPos": {"x": 12, "y": 5, "w": 12, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "ms"}},
+      "datasource": {"type": "prometheus", "uid": "relay-prometheus"},
+      "targets": [{"refId": "A", "expr": "relay_p95_ms{job=\"relay\"}", "legendFormat": "p95"}]
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "Investigation outcomes by mode · cumulative",
+      "gridPos": {"x": 0, "y": 13, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "relay-prometheus"},
+      "targets": [{"refId": "A", "expr": "relay_calls_total{job=\"relay\",component=\"investigation\"}", "legendFormat": "{{mode}} · {{outcome}}"}]
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "Tool outcomes · cumulative",
+      "gridPos": {"x": 12, "y": 13, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "relay-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by(component,outcome) (relay_calls_total{job=\"relay\",component!=\"investigation\"})", "legendFormat": "{{component}} · {{outcome}}"}]
+    }
+  ]
+}

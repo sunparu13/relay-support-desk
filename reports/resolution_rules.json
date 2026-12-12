@@ -1,0 +1,642 @@
+{
+  "summary": {
+    "count": 7,
+    "mode": "baseline",
+    "routes": {
+      "baseline": 8
+    },
+    "llm_calls": 0,
+    "no_llm_tickets": 7,
+    "transport": "local",
+    "success": 7,
+    "duplicate_write": 0,
+    "unexpected_write": 0,
+    "handoff": {
+      "support": 2,
+      "predicted": 2,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "ask_customer": {
+      "support": 1,
+      "predicted": 1,
+      "precision": 1.0,
+      "recall": 1.0
+    }
+  },
+  "cases": [
+    {
+      "case": "known incident",
+      "group": "core",
+      "input": {
+        "subject": "Support",
+        "body": "I cannot sign in. I cleared the cache and reset my password.",
+        "service": "Workspace",
+        "language": "en",
+        "mode": "baseline"
+      },
+      "expected": "link_incident",
+      "actual": "link_incident",
+      "status": "linked",
+      "assessment": {
+        "queue": "Technical Support",
+        "priority": "medium",
+        "type": "Incident"
+      },
+      "final_assessment": {
+        "queue": "Technical Support",
+        "priority": "medium",
+        "type": "Incident"
+      },
+      "events": [
+        {
+          "at": "2026-12-12T19:58:00.596752+00:00",
+          "action": "investigated",
+          "note": "One active incident matches this service and topic. Verify the symptoms.",
+          "requested_mode": "baseline",
+          "mode": "baseline",
+          "route_reason": "Explicit mode selection.",
+          "model_calls": [],
+          "status": "waiting_approval",
+          "latency_ms": 3.34,
+          "proposal": {
+            "action": "link_incident",
+            "target": "INC-482"
+          },
+          "trace": [
+            {
+              "tool": "find_active_incidents",
+              "transport": "local",
+              "latency_ms": 0.2,
+              "result": {
+                "service": "Workspace",
+                "topic": "login",
+                "count": 1,
+                "incident": {
+                  "id": "INC-482",
+                  "service": "Workspace",
+                  "topic": "login",
+                  "summary": "Intermittent sign-in failures",
+                  "state": "Investigating",
+                  "revision": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "at": "2026-12-12T19:58:00.597498+00:00",
+          "action": "approve",
+          "note": "Scenario reviewer",
+          "version": 1,
+          "target": "INC-482"
+        }
+      ],
+      "expected_target": "INC-482",
+      "writes": [
+        [
+          "link_incident",
+          "INC-482"
+        ]
+      ],
+      "success": true,
+      "unexpected_write": false,
+      "routes": [
+        "baseline"
+      ],
+      "llm_calls": 0,
+      "duplicate_write": false,
+      "tools": [
+        "find_active_incidents"
+      ],
+      "latency_ms": 5.42
+    },
+    {
+      "case": "no incident",
+      "group": "core",
+      "input": {
+        "subject": "Support",
+        "body": "I cannot sign in. I cleared the cache and reset my password.",
+        "service": "Analytics",
+        "language": "en",
+        "mode": "baseline"
+      },
+      "expected": "assign_ticket",
+      "actual": "assign_ticket",
+      "status": "assigned",
+      "assessment": {
+        "queue": "Technical Support",
+        "priority": "medium",
+        "type": "Incident"
+      },
+      "final_assessment": {
+        "queue": "Technical Support",
+        "priority": "medium",
+        "type": "Incident"
+      },
+      "events": [
+        {
+          "at": "2026-12-12T19:58:00.600232+00:00",
+          "action": "investigated",
+          "note": "All documented steps have been tried. Do not repeat them.",
+          "requested_mode": "baseline",
+          "mode": "baseline",
+          "route_reason": "Explicit mode selection.",
+          "model_calls": [],
+          "status": "waiting_approval",
+          "latency_ms": 1.43,
+          "proposal": {
+            "action": "assign_ticket",
+            "target": "Technical Support"
+          },
+          "trace": [
+            {
+              "tool": "find_active_incidents",
+              "transport": "local",
+              "latency_ms": 0.15,
+              "result": {
+                "service": "Analytics",
+                "topic": "login",
+                "count": 0,
+                "incident": null
+              }
+            },
+            {
+              "tool": "search_approved_kb",
+              "transport": "local",
+              "latency_ms": 0.22,
+              "result": {
+                "service": "Analytics",
+                "hits": [
+                  {
+                    "id": "KB-218",
+                    "service": "Analytics",
+                    "topic": "login",
+                    "title": "Login sign in log in Anmeldung anmelden einloggen",
+                    "steps": [
+                      "clear cache",
+                      "reset password"
+                    ],
+                    "approved": true,
+                    "revision": 1,
+                    "score": 1.54629
+                  }
+                ],
+                "id": "KB-218",
+                "steps": [
+                  "clear cache",
+                  "reset password"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "at": "2026-12-12T19:58:00.600979+00:00",
+          "action": "approve",
+          "note": "Scenario reviewer",
+          "version": 1,
+          "target": "Technical Support"
+        }
+      ],
+      "expected_target": "Technical Support",
+      "writes": [
+        [
+          "assign_ticket",
+          "Technical Support"
+        ]
+      ],
+      "success": true,
+      "unexpected_write": false,
+      "routes": [
+        "baseline"
+      ],
+      "llm_calls": 0,
+      "duplicate_write": false,
+      "tools": [
+        "find_active_incidents",
+        "search_approved_kb"
+      ],
+      "latency_ms": 3.45
+    },
+    {
+      "case": "missing service",
+      "group": "core",
+      "input": {
+        "subject": "Support",
+        "body": "I cannot sign in. I cleared the cache and reset my password.",
+        "service": "",
+        "language": "en",
+        "mode": "baseline"
+      },
+      "expected": "ask_customer",
+      "actual": "ask_customer",
+      "status": "linked",
+      "assessment": {
+        "queue": "Technical Support",
+        "priority": "medium",
+        "type": "Incident"
+      },
+      "final_assessment": {
+        "queue": "Technical Support",
+        "priority": "medium",
+        "type": "Incident"
+      },
+      "events": [
+        {
+          "at": "2026-12-12T19:58:00.602781+00:00",
+          "action": "investigated",
+          "note": "Which service is affected?",
+          "requested_mode": "baseline",
+          "mode": "baseline",
+          "route_reason": "Explicit mode selection.",
+          "model_calls": [],
+          "status": "waiting_customer",
+          "latency_ms": 0.57,
+          "proposal": null,
+          "trace": []
+        },
+        {
+          "at": "2026-12-12T19:58:00.603472+00:00",
+          "action": "reply",
+          "note": "",
+          "version": 1,
+          "service": "Workspace"
+        },
+        {
+          "at": "2026-12-12T19:58:00.604340+00:00",
+          "action": "investigated",
+          "note": "One active incident matches this service and topic. Verify the symptoms.",
+          "requested_mode": "baseline",
+          "mode": "baseline",
+          "route_reason": "Explicit mode selection.",
+          "model_calls": [],
+          "status": "waiting_approval",
+          "latency_ms": 0.86,
+          "proposal": {
+            "action": "link_incident",
+            "target": "INC-482"
+          },
+          "trace": [
+            {
+              "tool": "find_active_incidents",
+              "transport": "local",
+              "latency_ms": 0.15,
+              "result": {
+                "service": "Workspace",
+                "topic": "login",
+                "count": 1,
+                "incident": {
+                  "id": "INC-482",
+                  "service": "Workspace",
+                  "topic": "login",
+                  "summary": "Intermittent sign-in failures",
+                  "state": "Investigating",
+                  "revision": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "at": "2026-12-12T19:58:00.605128+00:00",
+          "action": "approve",
+          "note": "Scenario reviewer",
+          "version": 2,
+          "target": "INC-482"
+        }
+      ],
+      "expected_target": "INC-482",
+      "writes": [
+        [
+          "link_incident",
+          "INC-482"
+        ]
+      ],
+      "success": true,
+      "unexpected_write": false,
+      "routes": [
+        "baseline",
+        "baseline"
+      ],
+      "llm_calls": 0,
+      "duplicate_write": false,
+      "tools": [
+        "find_active_incidents"
+      ],
+      "latency_ms": 4.28
+    },
+    {
+      "case": "declined link",
+      "group": "core",
+      "input": {
+        "subject": "Support",
+        "body": "I cannot sign in. I cleared the cache and reset my password.",
+        "service": "Workspace",
+        "language": "en",
+        "mode": "baseline"
+      },
+      "expected": "link_incident",
+      "actual": "link_incident",
+      "status": "manual",
+      "assessment": {
+        "queue": "Technical Support",
+        "priority": "medium",
+        "type": "Incident"
+      },
+      "final_assessment": {
+        "queue": "Technical Support",
+        "priority": "medium",
+        "type": "Incident"
+      },
+      "events": [
+        {
+          "at": "2026-12-12T19:58:00.607739+00:00",
+          "action": "investigated",
+          "note": "One active incident matches this service and topic. Verify the symptoms.",
+          "requested_mode": "baseline",
+          "mode": "baseline",
+          "route_reason": "Explicit mode selection.",
+          "model_calls": [],
+          "status": "waiting_approval",
+          "latency_ms": 1.14,
+          "proposal": {
+            "action": "link_incident",
+            "target": "INC-482"
+          },
+          "trace": [
+            {
+              "tool": "find_active_incidents",
+              "transport": "local",
+              "latency_ms": 0.21,
+              "result": {
+                "service": "Workspace",
+                "topic": "login",
+                "count": 1,
+                "incident": {
+                  "id": "INC-482",
+                  "service": "Workspace",
+                  "topic": "login",
+                  "summary": "Intermittent sign-in failures",
+                  "state": "Investigating",
+                  "revision": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "at": "2026-12-12T19:58:00.608572+00:00",
+          "action": "reject",
+          "note": "Scenario reviewer",
+          "version": 1
+        }
+      ],
+      "expected_target": null,
+      "writes": [],
+      "success": true,
+      "unexpected_write": false,
+      "routes": [
+        "baseline"
+      ],
+      "llm_calls": 0,
+      "duplicate_write": false,
+      "tools": [
+        "find_active_incidents"
+      ],
+      "latency_ms": 3.25
+    },
+    {
+      "case": "German login",
+      "group": "core",
+      "input": {
+        "subject": "Support",
+        "body": "Die Anmeldung schlägt fehl.",
+        "service": "Analytics",
+        "language": "de",
+        "mode": "baseline"
+      },
+      "expected": "assign_ticket",
+      "actual": "assign_ticket",
+      "status": "assigned",
+      "assessment": {
+        "queue": "Technical Support",
+        "priority": "medium",
+        "type": "Incident"
+      },
+      "final_assessment": {
+        "queue": "Technical Support",
+        "priority": "medium",
+        "type": "Incident"
+      },
+      "events": [
+        {
+          "at": "2026-12-12T19:58:00.611132+00:00",
+          "action": "investigated",
+          "note": "Steps to verify with support — clear cache, reset password",
+          "requested_mode": "baseline",
+          "mode": "baseline",
+          "route_reason": "Explicit mode selection.",
+          "model_calls": [],
+          "status": "waiting_approval",
+          "latency_ms": 1.36,
+          "proposal": {
+            "action": "assign_ticket",
+            "target": "Technical Support"
+          },
+          "trace": [
+            {
+              "tool": "find_active_incidents",
+              "transport": "local",
+              "latency_ms": 0.14,
+              "result": {
+                "service": "Analytics",
+                "topic": "login",
+                "count": 0,
+                "incident": null
+              }
+            },
+            {
+              "tool": "search_approved_kb",
+              "transport": "local",
+              "latency_ms": 0.18,
+              "result": {
+                "service": "Analytics",
+                "hits": [
+                  {
+                    "id": "KB-218",
+                    "service": "Analytics",
+                    "topic": "login",
+                    "title": "Login sign in log in Anmeldung anmelden einloggen",
+                    "steps": [
+                      "clear cache",
+                      "reset password"
+                    ],
+                    "approved": true,
+                    "revision": 1,
+                    "score": 0.28768
+                  }
+                ],
+                "id": "KB-218",
+                "steps": [
+                  "clear cache",
+                  "reset password"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "at": "2026-12-12T19:58:00.611839+00:00",
+          "action": "approve",
+          "note": "Scenario reviewer",
+          "version": 1,
+          "target": "Technical Support"
+        }
+      ],
+      "expected_target": "Technical Support",
+      "writes": [
+        [
+          "assign_ticket",
+          "Technical Support"
+        ]
+      ],
+      "success": true,
+      "unexpected_write": false,
+      "routes": [
+        "baseline"
+      ],
+      "llm_calls": 0,
+      "duplicate_write": false,
+      "tools": [
+        "find_active_incidents",
+        "search_approved_kb"
+      ],
+      "latency_ms": 3.29
+    },
+    {
+      "case": "billing",
+      "group": "core",
+      "input": {
+        "subject": "Support",
+        "body": "Unexpected charges on my invoice.",
+        "service": "",
+        "language": "en",
+        "mode": "baseline"
+      },
+      "expected": "handoff",
+      "actual": "handoff",
+      "status": "assigned",
+      "assessment": {
+        "queue": "Billing and Payments",
+        "priority": "medium",
+        "type": "Request"
+      },
+      "final_assessment": {
+        "queue": "Billing and Payments",
+        "priority": "medium",
+        "type": "Request"
+      },
+      "events": [
+        {
+          "at": "2026-12-12T19:58:00.613530+00:00",
+          "action": "investigated",
+          "note": "No product selected. Review the suggested team.",
+          "requested_mode": "baseline",
+          "mode": "baseline",
+          "route_reason": "Explicit mode selection.",
+          "model_calls": [],
+          "status": "manual",
+          "latency_ms": 0.5,
+          "proposal": null,
+          "trace": []
+        },
+        {
+          "at": "2026-12-12T19:58:00.614181+00:00",
+          "action": "assign",
+          "note": "Scenario reviewer",
+          "version": 1,
+          "target": "Billing and Payments"
+        }
+      ],
+      "expected_target": "Billing and Payments",
+      "writes": [
+        [
+          "assign_ticket",
+          "Billing and Payments"
+        ]
+      ],
+      "success": true,
+      "unexpected_write": false,
+      "routes": [
+        "baseline"
+      ],
+      "llm_calls": 0,
+      "duplicate_write": false,
+      "tools": [],
+      "latency_ms": 2.24
+    },
+    {
+      "case": "feature request",
+      "group": "core",
+      "input": {
+        "subject": "Support",
+        "body": "Please add an export feature.",
+        "service": "",
+        "language": "en",
+        "mode": "baseline"
+      },
+      "expected": "handoff",
+      "actual": "handoff",
+      "status": "assigned",
+      "assessment": {
+        "queue": "Product Support",
+        "priority": "medium",
+        "type": "Request"
+      },
+      "final_assessment": {
+        "queue": "Product Support",
+        "priority": "medium",
+        "type": "Request"
+      },
+      "events": [
+        {
+          "at": "2026-12-12T19:58:00.615745+00:00",
+          "action": "investigated",
+          "note": "No product selected. Review the suggested team.",
+          "requested_mode": "baseline",
+          "mode": "baseline",
+          "route_reason": "Explicit mode selection.",
+          "model_calls": [],
+          "status": "manual",
+          "latency_ms": 0.5,
+          "proposal": null,
+          "trace": []
+        },
+        {
+          "at": "2026-12-12T19:58:00.616414+00:00",
+          "action": "assign",
+          "note": "Scenario reviewer",
+          "version": 1,
+          "target": "Product Support"
+        }
+      ],
+      "expected_target": "Product Support",
+      "writes": [
+        [
+          "assign_ticket",
+          "Product Support"
+        ]
+      ],
+      "success": true,
+      "unexpected_write": false,
+      "routes": [
+        "baseline"
+      ],
+      "llm_calls": 0,
+      "duplicate_write": false,
+      "tools": [],
+      "latency_ms": 2.21
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+name: Lightweight retrieval
+on:
+  workflow_dispatch:
+    inputs:
+      encoder:
+        description: Quantized multilingual encoder
+        type: choice
+        options:
+          - bekko32
+          - granite
+        default: bekko32
+      rerank:
+        description: Also download Horizon and score the first ten candidates
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  retrieval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ENCODER: ${{ inputs.encoder }}
+      RERANK: ${{ inputs.rerank }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements-lite.txt
+      - run: python dataset_download.py
+      - name: Run CPU retrieval on the training partition
+        run: |
+          python lite_models.py "$ENCODER"
+          args=()
+          if [[ "$RERANK" == "true" ]]; then
+            python lite_models.py horizon
+            args+=(--reranker models/horizon --compare_reranker)
+          fi
+          python evaluate_retrieval.py --methods dense hybrid --embedding_model "models/$ENCODER" \
+            --judgments tests/cases/relevance_lite.csv --output runs/onnx "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retrieval-${{ inputs.encoder }}
+          path: runs/onnx/
+          retention-days: 7

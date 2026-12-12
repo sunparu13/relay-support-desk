@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relay · Support desk</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2c5ce5"/><path d="M7 11h15l-4-4M25 21H10l4 4" stroke="white" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"/></svg>Relay</div>
+    <span class="desk">Support desk</span><span class="grow"></span>
+    <span id="mode"></span><a class="nav-link" href="/assets/monitor.html">Monitor</a><button class="primary" id="new">＋ New ticket</button>
+  </header>
+  <main>
+    <aside>
+      <div class="row"><h1>Inbox <span id="total"></span></h1><button id="refresh" title="Refresh inbox" aria-label="Refresh inbox">↻</button></div>
+      <input type="search" id="search" placeholder="Search by subject or ID" aria-label="Search tickets">
+      <select id="filter" aria-label="Filter by status"></select>
+      <nav id="inbox" aria-label="Tickets"></nav>
+    </aside>
+    <section id="detail" aria-live="polite"></section>
+  </main>
+  <div id="toast" role="status" hidden></div>
+  <dialog id="create">
+    <form id="create-form">
+      <div class="row"><h2>New ticket</h2><button type="button" id="close" aria-label="Close">✕</button></div>
+      <label>Subject<input name="subject" required maxlength="160" placeholder="Short description"></label>
+      <label>Customer message<textarea name="body" required maxlength="6000" rows="5"></textarea></label>
+      <label>Service<select name="service" id="new-service"></select></label>
+      <label>Language<select name="language"><option value="en">English</option><option value="de">Deutsch</option></select></label>
+      <label>Investigation mode<select name="mode" id="new-mode">
+        <option value="baseline" selected>Baseline · no LLM</option>
+        <option value="workflow" id="workflow-choice" disabled>LLM Workflow · fixed steps</option>
+        <option value="agent" id="agent-choice" disabled>LLM Agent · dynamic steps</option>
+        <option value="auto" id="auto-choice" disabled>Auto · combined routing</option>
+      </select></label>
+      <p class="muted" id="mode-help">No LLM calls. A reviewer confirms all assignments and links.</p>
+      <p id="form-error" role="alert"></p>
+      <button class="primary">Create and investigate</button>
+    </form>
+  </dialog>
+</body>
+</html>

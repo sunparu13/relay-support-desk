@@ -1,0 +1,4 @@
+-r requirements.txt
+huggingface-hub>=0.34
+tokenizers>=0.22
+onnxruntime>=1.22
