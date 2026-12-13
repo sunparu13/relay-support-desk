@@ -27,6 +27,45 @@ async def replay(request: Request):
                                        "X-Content-Type-Options": "nosniff", "Cache-Control": "no-cache"})
 
 
+async def repair_page(request: Request):
+    return FileResponse(WEB.parent / "showcase" / "repair.html",
+                        headers={"Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'"})
+
+
+async def repair(request: Request):
+    from chat_model import ChatModel, gemini_settings
+    from export_repair import resolve
+
+    if request.headers.get("content-type", "").split(";")[0] != "application/json":
+        return JSONResponse({"error": "Use JSON"}, status_code=415)
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > 400000:
+            return JSONResponse({"error": "Use a smaller CSV."}, status_code=413)
+        body.extend(chunk)
+    try:
+        import json
+        data = json.loads(body)
+        if not isinstance(data, dict):
+            raise ValueError()
+        text, task = data["csv"], data["request"]
+        if not isinstance(text, str) or not isinstance(task, str) or not text.strip() or not 1 <= len(task.strip()) <= 2000:
+            raise ValueError()
+        if "\ufffd" in text or "\n" not in text or len(text.partition("\n")[0]) > 2600:
+            raise ValueError()
+    except (ValueError, KeyError, RecursionError):
+        return JSONResponse({"error": "Provide a UTF-8 CSV with headers and a short request."}, status_code=422)
+    try:
+        model = ChatModel(gemini=gemini_settings(request.app.state.hosted))
+    except ValueError:
+        return JSONResponse({"error": "Configure a server-side chat model for live repair."}, status_code=503)
+    try:
+        result = await run_in_threadpool(resolve, text, task, model)
+    except Exception:
+        return JSONResponse({"error": "Could not verify a workbook. Check the file or retry."}, status_code=502)
+    return JSONResponse(result, headers={"Cache-Control": "private, no-store"})
+
+
 async def index(request: Request):
     return FileResponse(WEB / "index.html")
 
@@ -135,6 +174,9 @@ def create_app(service=None, hosted=False):
         app.add_api_route("/api/tickets/{ticket_id}/preview", write, methods=["POST"], name="preview_ticket")
         app.add_api_route("/api/tickets/{ticket_id}/review", write, methods=["POST"], name="review_ticket")
         app.mount("/assets", StaticFiles(directory=WEB))
+    app.state.hosted = hosted
+    app.add_route("/repair", repair_page, methods=["GET"])
+    app.add_route("/api/repair", repair, methods=["POST"])
     for path in REPLAY:
         app.add_route(path, replay, methods=["GET"])
     app.state.get_service = get_service

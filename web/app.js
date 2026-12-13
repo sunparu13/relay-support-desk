@@ -90,7 +90,7 @@ function evidence(ticket) {
 function renderDetail() {
   const ticket = data.tickets.find(t => t.id === active);
   if (!ticket) {
-    $("detail").innerHTML = '<div class="card"><h2>Investigate a support request</h2><p>Create a ticket or select one from the inbox. Check evidence before approving an assignment or incident link.</p><a class="nav-link" href="/demo">Explore recorded cases →</a></div>';
+    $("detail").innerHTML = '<div class="card"><h2>Investigate a support request</h2><p>Create a ticket or select one from the inbox. Check evidence before approving an assignment or incident link.</p><a class="nav-link" href="/demo/compare">Explore recorded cases →</a></div>';
     return;
   }
   const done = Boolean(ticket.operation);
@@ -120,6 +120,8 @@ function renderDetail() {
       <div class="row"><span class="muted">Ticket #${escapeText(ticket.id.slice(0,12))} · ${date(ticket.created_at)}</span>${badge(ticket)}</div>
       <h2>${escapeText(ticket.subject)}</h2>
       <div class="meta">${[routeLabel(ticket), ticket.service || "Service unknown", ticket.language.toUpperCase(), assessment.queue, assessment.priority, assessment.type].filter(Boolean).map(escapeText).join("　·　")}</div>
+      ${/\b(csv|excel|xlsx)\b/i.test(ticket.subject + " " + ticket.body) ?
+        `<a class="nav-link" href="/repair?ticket=${encodeURIComponent(ticket.id)}">Resolve with a verified Excel file →</a>` : ""}
       ${ticket.route_reason ? `<p class="muted">${escapeText(ticket.route_reason)} · ${ticket.model_calls.length} LLM calls</p>` : ""}
       <p class="message">${escapeText(ticket.body)}</p>
     </article>

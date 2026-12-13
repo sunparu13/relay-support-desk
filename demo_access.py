@@ -8,7 +8,8 @@ from starlette.responses import JSONResponse
 
 
 # Only these immutable replay files are public. No desk API or live model access.
-REPLAY = {"/demo": "index.html", "/demo/style.css": "style.css",
+REPLAY = {"/demo": "repair.html", "/demo/repair.css": "repair.css", "/demo/repair.js": "repair.js",
+          "/demo/repair.json": "repair.json", "/demo/compare": "index.html", "/demo/style.css": "style.css",
           "/demo/app.js": "app.js", "/demo/runs.json": "runs.json"}
 
 

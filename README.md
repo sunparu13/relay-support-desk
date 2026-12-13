@@ -1,10 +1,24 @@
-# Relay · AI support investigation
+# Relay · Resolve a CSV export ticket
 
-[Open the public playground](https://sunparu13-relay-support-desk.vercel.app/demo) · [Data and evaluation](DATA.md) · [Protected desk](https://sunparu13-relay-support-desk.vercel.app/)
+[Try three downloadable examples](https://sunparu13-relay-support-desk.vercel.app/demo) · [Repair a CSV with a live model](https://sunparu13-relay-support-desk.vercel.app/repair) · [Support desk](https://sunparu13-relay-support-desk.vercel.app/)
+
+A customer opens a semicolon-delimited file in Excel and sees one column. Finance needs numeric amounts grouped by region. Audit needs every amount verbatim. Sales asks in German for totals by channel. The file is the same. The deliverable changes with the request.
+
+1. Open a CSV or Excel ticket in the desk and follow **Resolve with a verified Excel file**, or go directly to /repair. Check the request and attach a non-sensitive UTF-8 CSV. The model sees the request, headings and aggregate format checks. File rows stay in the application and are never included in the model prompt.
+2. The model chooses tools and arguments. It can inspect a different delimiter after a failed parse, ask for clarification, query the official Microsoft Learn MCP server with a fixed documentation query or build a workbook. Repeated identical actions stop the loop. The maximum is seven calls.
+3. Review the numeric fields and optional grouped totals, then download the workbook. The server reopens the workbook and checks values and types against the proposed conversion. This checks serialization, not whether the model understood every instruction. No ticket is closed or email sent automatically.
+
+The live task uses the configured Gemini or compatible tool-calling chat endpoint. Use synthetic data. One header, up to 2,000 records, 32 columns and 300 KB. Numbers must use supported US or German formats with up to two decimal places. Only a single grouped sum is supported. Dates and identifiers stay text. No filtering, currency conversion or arbitrary code execution. File contents are processed in memory and not retained by Relay. Do not include private data in headings or requests.
+
+To reproduce the public examples run `python record_repair.py` with a local Gemini key. This sends synthetic requests and may incur costs. Review runs/repair_v2.json before copying into showcase/repair.json. The public demo serves precomputed results. It cannot spend model quota.
+
+## Routing lab
+
+[Compare the four strategies](https://sunparu13-relay-support-desk.vercel.app/demo/compare) · [Data and evaluation](DATA.md)
 
 Try **Export · active**, then **Export · resolved**. The same ticket needs a different decision when a service incident closes. Compare tool observations, model usage and the simulated approval check. All four strategies reached the expected decision on all four selected examples. This small replay does not demonstrate a quality advantage for the agent.
 
-Run the app locally and open [the playground](http://127.0.0.1:8000/demo) for the recorded walkthrough. In the live desk, Auto is preselected when a model is configured. Choose Baseline to keep ticket text local. A live comparison reruns four investigations sequentially against current evidence and may incur costs.
+Run the app locally and open [the playground](http://127.0.0.1:8000/demo/compare) for the recorded walkthrough. In the live desk, Auto is preselected when a model is configured. Choose Baseline to keep ticket text local. A live comparison reruns four investigations sequentially against current evidence and may incur costs.
 
 An English/German support desk with automatic routing or per-ticket mode selection, human approval and transactional assignment. The desk starts empty. It uses its own incident and knowledge register, with optional read-only metrics from an external Grafana MCP server. The separate offline benchmark evaluates classification and retrieval.
 

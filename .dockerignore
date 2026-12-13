@@ -5,3 +5,5 @@
 !web/**
 
 scenario_fixtures.py
+!showcase/
+!showcase/**

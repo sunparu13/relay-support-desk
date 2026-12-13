@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relay · CSV to Excel support</title>
+  <link rel="stylesheet" href="/demo/repair.css">
+  <script src="/demo/repair.js" defer></script>
+</head>
+<body>
+  <header><nav>
+    <a class="brand" href="/demo"><b>⇄</b> Relay</a>
+    <a href="/demo/compare">Routing lab</a><a href="/">Support desk</a><a id="live" href="/repair">Use my CSV ↗</a>
+  </nav></header>
+  <main>
+    <small id="status">EXPORT SUPPORT</small>
+    <h1>Turn a broken CSV export into a working Excel file.</h1>
+    <p id="lead">One file, three customer requests. Pick a request and download the workbook Relay built for it.</p>
+    <div id="examples" hidden>
+      <div id="choices" aria-label="Customer request"></div>
+      <p class="note">Recorded Gemini runs on sample orders · real downloadable files · no live API usage</p>
+    </div>
+    <form id="form" hidden>
+      <label>What should the workbook contain?
+        <textarea id="task" required rows="3" maxlength="2000" placeholder="Keep invoice IDs as text and sum Net EUR by Region."></textarea>
+      </label>
+      <label>UTF-8 CSV · up to 300 KB, 2,000 records and 32 columns<input type="file" id="file" accept=".csv,text/csv"></label>
+      <details id="input"><summary>Paste or edit CSV</summary><textarea id="source" rows="6"></textarea></details>
+      <p class="note">Use non-sensitive data. The server processes the file in memory. The model receives your request, headers and column statistics. Documentation searches use fixed queries. Model usage may incur costs.</p>
+      <button id="submit" class="primary">Build and verify workbook</button>
+      <button id="sample" type="button">Load sample</button>
+    </form>
+    <p id="notice" role="status"></p>
+    <div id="result" hidden>
+      <section class="layout">
+        <article class="before">
+          <small>01 &nbsp; CUSTOMER REQUEST</small>
+          <h2 id="subject"></h2>
+          <p id="message"></p>
+          <div class="label">Source · first five lines</div>
+          <pre id="original"></pre>
+          <a id="raw" download="source.csv">Download original CSV ↓</a>
+        </article>
+        <article>
+          <small>02 &nbsp; VERIFIED WORKBOOK</small>
+          <h2 id="title"></h2>
+          <p id="checks"></p>
+          <div id="preview"></div>
+          <a class="primary" id="download" download="relay.xlsx">Download Excel ↓</a>
+          <p class="note">Checked by reopening the file. Review the selected columns before sharing.</p>
+        </article>
+      </section>
+      <details class="proof">
+        <summary>How Relay handled this request</summary>
+        <div id="steps"></div>
+      </details>
+    </div>
+    <footer><a href="https://github.com/sunparu13/relay-support-desk">Source on GitHub ↗</a> · <a href="/demo/compare">Compare routing strategies</a></footer>
+  </main>
+</body>
+</html>

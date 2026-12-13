@@ -54,7 +54,7 @@ jobs:
       - run: python -m pytest -m "not full" -q --junitxml=runs/pytest.xml
         env:
           TEST_POSTGRES_URL: postgresql://postgres:local_sandbox@localhost:5432/support
-      - run: node --check web/app.js && node --check web/monitor.js && node tests/console.js && node tests/playground.js
+      - run: node --check showcase/repair.js && node --check web/app.js && node --check web/monitor.js && node tests/console.js && node tests/playground.js
       - run: python evaluate_resolution.py --group all --check
       - uses: actions/upload-artifact@v4
         if: always()

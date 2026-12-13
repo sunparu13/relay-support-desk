@@ -59,6 +59,32 @@ class ChatModel:
             raise ValueError("Expected a JSON object")
         return result
 
+    def repair_action(self, messages):
+        string = {"type": "string"}
+        actions = {
+            "inspect": ("Parse the CSV and check column formats.",
+                        {"separator": {"type": "string", "enum": ["semicolon", "comma", "tab", "pipe"]}}),
+            "learn": ("Look up Microsoft documentation.", {"topic": {"type": "string", "enum": ["delimiter", "locale"]}}),
+            "build": ("Create a workbook. Empty strings for group and measure if no summary requested.",
+                      {"numbers": {"type": "array", "items": string}, "group": string, "measure": string}),
+            "clarify": ("Request missing information or explain an unsupported request.", {"question": string}),
+        }
+        tools = []
+        for name, (description, fields) in actions.items():
+            schema = {"type": "object", "properties": fields, "required": list(fields)}
+            tools.append({"type": "function", "function": {"name": name, "description": description,
+                                                           "parameters": schema}})
+        result = self.request(messages, tools=tools, tool_choice="required", parallel_tool_calls=False)
+        calls = result.get("tool_calls", [])
+        if len(calls) != 1:
+            raise ValueError("Expected one repair tool")
+        function = calls[0]["function"]
+        args = json.loads(function["arguments"])
+        name = function["name"]
+        if name not in actions or not isinstance(args, dict) or set(args) != set(actions[name][1]):
+            raise ValueError("Invalid repair arguments")
+        return {**args, "tool": name}
+
     def choose_tool(self, messages, allowed):
         descriptions = {
             "find_active_incidents": "Check registered incidents for this ticket's service and topic.",
