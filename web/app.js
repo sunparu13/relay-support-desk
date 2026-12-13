@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
 const modes = {baseline:"Baseline", workflow:"LLM Workflow", agent:"LLM Agent", auto:"Auto"};
+const modelHelp = "LLM Workflow, LLM Agent and Auto need a server-side model. Configure Gemini or another chat provider and restart or redeploy.";
 function routeLabel(ticket) {
   if (!ticket.requested_mode) return ticket.mode === "agent" ? "Agent" : "Legacy baseline";
   return (ticket.requested_mode === "auto" && ticket.mode !== "auto" ? "Auto → " : "") + modes[ticket.mode];
@@ -140,6 +141,7 @@ function renderDetail() {
       <details>
         <summary>Compare modes on this ticket</summary>
         <p class="muted">Read-only runs use current evidence. Model-backed modes may send ticket text to the configured endpoint and incur costs. Results clear when you leave this ticket.</p>
+        ${data.agent_available ? "" : `<p class="muted">${modelHelp}</p>`}
         <div class="buttons">${Object.entries(modes).map(([key,label]) =>
           `<button data-preview="${key}" ${key !== "baseline" && !data.agent_available ? "disabled" : ""}>${label}</button>`).join("")}</div>
         <div id="comparisons" aria-live="polite"></div>
@@ -213,7 +215,8 @@ async function refresh() {
     $("mode").textContent = data.agent_available ? "Four modes available" : data.mode;
     $("auto-choice").disabled = $("workflow-choice").disabled = !data.agent_available;
     $("agent-choice").disabled = !data.agent_available;
-    $("agent-choice").textContent = data.agent_available ? "LLM Agent · dynamic steps" : "Agent · model unavailable";
+    $("model-help").textContent = data.agent_available ? "" : modelHelp;
+    $("model-help").hidden = data.agent_available;
     active = active || data.tickets[0]?.id;
     $("new-service").innerHTML = '<option value="">Unknown</option>' + options(data.services);
     renderInbox();
