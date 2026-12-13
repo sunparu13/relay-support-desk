@@ -42,7 +42,7 @@ async function refresh() {
     bars("statuses", data.statuses);
     bars("backlog", data.backlog);
     const selected = $("service").value;
-    $("service").replaceChildren(...data.services.map(s => node("option", s)));
+    $("service").replaceChildren(...data.services.map(s => Object.assign(node("option", ({Workspace:"Workspace · collaboration", Analytics:"Analytics · reports"})[s] || s), {value:s})));
     if (data.services.includes(selected)) $("service").value = selected;
     $("probe").disabled = !data.grafana_configured;
     $("connection").textContent = data.grafana_configured ? "Configured" : "Not configured";

@@ -11,7 +11,7 @@
   <header>
     <div class="brand"><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2c5ce5"/><path d="M7 11h15l-4-4M25 21H10l4 4" stroke="white" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"/></svg>Relay</div>
     <span class="desk">Support desk</span><span class="grow"></span>
-    <span id="mode"></span><a class="nav-link" href="/assets/monitor.html">Monitor</a><button class="primary" id="new">＋ New ticket</button>
+    <span id="mode"></span><a class="nav-link" href="/demo">Playground</a><a class="nav-link" href="/assets/monitor.html">Monitor</a><button class="primary" id="new">＋ New ticket</button>
   </header>
   <main>
     <aside>
@@ -28,7 +28,7 @@
       <div class="row"><h2>New ticket</h2><button type="button" id="close" aria-label="Close">✕</button></div>
       <label>Subject<input name="subject" required maxlength="160" placeholder="Short description"></label>
       <label>Customer message<textarea name="body" required maxlength="6000" rows="5"></textarea></label>
-      <label>Service<select name="service" id="new-service"></select></label>
+      <label>Affected product<select name="service" id="new-service"></select></label>
       <label>Language<select name="language"><option value="en">English</option><option value="de">Deutsch</option></select></label>
       <label>Investigation mode<select name="mode" id="new-mode">
         <option value="baseline" selected>Baseline · no LLM</option>

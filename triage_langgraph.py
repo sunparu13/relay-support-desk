@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from monitoring import call_model
 from prompt import CLASSIFICATION_PROMPT, RESOLUTION_PROMPT
-from support_tools import (attempted_steps, find_active_incidents, match_incident_code,
+from support_tools import (attempted_steps, error_codes, find_active_incidents, match_incident_code,
                            matches_symptoms, search_approved_kb, topics_for)
 from ticket_data import LABELS
 
@@ -151,6 +151,9 @@ class ResolutionAgent:
             return {"step": "ask_customer", "reason": question}
 
         reads = ["find_active_incidents", "search_approved_kb"]
+        codes = error_codes(ticket["text"])
+        if len(codes) == 1 and topic == "availability":
+            reads.append("count_related_reports")
         if self.grafana:
             reads.append("query_prometheus")
         allowed = [name for name in reads if name not in observations]
@@ -176,6 +179,7 @@ class ResolutionAgent:
             if callable(getattr(type(self.planner), "choose_tool", None)):
                 choice = call_model(ticket, "planning", self.planner.choose_tool, messages, allowed)
             else:
+                messages[0]["content"] += "Return JSON with exactly step and reason."
                 choice = call_model(ticket, "planning", self.planner.generate_json, messages)
             if choice.get("step") not in allowed or not isinstance(choice.get("reason"), str) or not choice["reason"].strip():
                 raise ValueError("Invalid next step")
@@ -185,6 +189,8 @@ class ResolutionAgent:
             return {"step": "find_active_incidents", "reason": "Check the incident register."}
         if "match_incident_code" in allowed:
             return {"step": "match_incident_code", "reason": "Check the reported error against active incident codes."}
+        if "count_related_reports" in allowed:
+            return {"step": "count_related_reports", "reason": "Check other reports with the same service and code."}
         if self.grafana and "query_prometheus" in allowed:
             return {"step": "query_prometheus", "reason": "Show the reviewer current service backlog."}
         if "link_incident" in allowed:
@@ -210,11 +216,13 @@ class ResolutionAgent:
         ticket = state["ticket"]
         service = ticket["service"]
         topics = state["observations"]["topics"]
-        entry = {"tool": step, "transport": "mcp" if step == "query_prometheus" else "local"}
+        entry = {"tool": step, "reason": state["reason"], "transport": "mcp" if step == "query_prometheus" else "local"}
         started = time.perf_counter()
         try:
             if step == "match_incident_code":
                 result = match_incident_code(self.store, service, topics[0], ticket["text"])
+            elif step == "count_related_reports":
+                result = self.store.related_reports(service, error_codes(ticket["text"])[0], ticket["ticket_id"])
             elif step == "query_prometheus":
                 result = self.grafana.backlog(service)
             elif step == "find_active_incidents":
@@ -249,9 +257,9 @@ class ResolutionAgent:
         return graph.compile()
 
     def route(self, state):
-        if state["step"] in ("find_active_incidents", "match_incident_code", "search_approved_kb", "query_prometheus"):
+        if state["step"] in ("find_active_incidents", "match_incident_code", "search_approved_kb", "query_prometheus", "count_related_reports"):
             return "tool"
         return "stop"
 
     def investigate(self, ticket):
-        return self.graph.invoke({"ticket": ticket, "trace": []}, {"recursion_limit": 12})
+        return self.graph.invoke({"ticket": ticket, "trace": []}, {"recursion_limit": 16})

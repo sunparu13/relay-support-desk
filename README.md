@@ -1,4 +1,10 @@
-# Relay · Customer support triage and resolution
+# Relay · AI support investigation
+
+[Open the public playground](https://sunparu13-relay-support-desk.vercel.app/demo) · [Data and evaluation](DATA.md) · [Protected desk](https://sunparu13-relay-support-desk.vercel.app/)
+
+Try **Export · active**, then **Export · resolved**. The same ticket needs a different decision when a service incident closes. Compare tool observations, model usage and the simulated approval check. All four strategies reached the expected decision on all four selected examples. This small replay does not demonstrate a quality advantage for the agent.
+
+Run the app locally and open [the playground](http://127.0.0.1:8000/demo) for the recorded walkthrough. In the live desk, Auto is preselected when a model is configured. Choose Baseline to keep ticket text local. A live comparison reruns four investigations sequentially against current evidence and may incur costs.
 
 An English/German support desk with automatic routing or per-ticket mode selection, human approval and transactional assignment. The desk starts empty. It uses its own incident and knowledge register, with optional read-only metrics from an external Grafana MCP server. The separate offline benchmark evaluates classification and retrieval.
 

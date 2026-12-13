@@ -12,13 +12,19 @@ from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from demo_access import DemoAccess
+from demo_access import DemoAccess, REPLAY
 from monitoring import prometheus, snapshot
 from support_tools import SERVICES
 from ticket_data import QUEUES
 from ticket_service import Conflict, Preview, Review, TicketInput, load_service
 
 WEB = Path(__file__).parent / "web"
+
+
+async def replay(request: Request):
+    path = Path(__file__).parent / "showcase" / REPLAY[request.scope["path"]]
+    return FileResponse(path, headers={"Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+                                       "X-Content-Type-Options": "nosniff", "Cache-Control": "no-cache"})
 
 
 async def index(request: Request):
@@ -129,6 +135,8 @@ def create_app(service=None, hosted=False):
         app.add_api_route("/api/tickets/{ticket_id}/preview", write, methods=["POST"], name="preview_ticket")
         app.add_api_route("/api/tickets/{ticket_id}/review", write, methods=["POST"], name="review_ticket")
         app.mount("/assets", StaticFiles(directory=WEB))
+    for path in REPLAY:
+        app.add_route(path, replay, methods=["GET"])
     app.state.get_service = get_service
     if hosted:
         app.add_middleware(DemoAccess)

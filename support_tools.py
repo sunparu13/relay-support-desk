@@ -46,13 +46,18 @@ def topics_for(text):
     topics = ["login"] if has_open_login_issue(text) else []
     patterns = {
         "billing": r"bill\w*|invoice\w*|charg(?:e|ed|es)|refund\w*|rechnung\w*|zahlung\w*|erstattung\w*",
-        "availability": r"outage|unavailable|downtime|offline|ausfall|nicht erreichbar|(?:is|are) (?:completely )?down",
+        "availability": r"(?:csv )?export (?:fails|failed|stopped working)|outage|unavailable|downtime|offline|ausfall|nicht erreichbar|(?:is|are) (?:completely )?down",
         "product": r"feature\w*|funktion(?:en)?",
     }
     for topic, pattern in patterns.items():
         if re.search(r"\b(?:" + pattern + r")\b", text, re.I):
             topics.append(topic)
     return topics
+
+
+def error_codes(text):
+    """Only structured product codes, never free-text snippets."""
+    return sorted(set(re.findall(r"(?<![\w-])[A-Z]{2,8}-[0-9]{3,6}(?![\w-])", text.upper())))
 
 
 def find_active_incidents(store, service, topic):

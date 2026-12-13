@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 import monitoring
 from routing import select_route
-from support_tools import SERVICES, Incident, KnowledgeIndex, current_request
+from support_tools import error_codes, SERVICES, Incident, KnowledgeIndex, current_request
 from ticket_data import QUEUES
 from triage_langgraph import TOPIC_QUEUES, ResolutionAgent, TicketTriageAgent
 
@@ -81,6 +81,10 @@ class TicketStore:
             execute("""CREATE TABLE IF NOT EXISTS catalog_versions (
                 service TEXT NOT NULL, topic TEXT NOT NULL, revision INTEGER NOT NULL,
                 PRIMARY KEY(service,topic))""")
+            execute("""CREATE TABLE IF NOT EXISTS report_codes (
+                ticket_id TEXT NOT NULL REFERENCES tickets(id), service TEXT NOT NULL,
+                code TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY(ticket_id,code))""")
+            execute("CREATE INDEX IF NOT EXISTS recent_code ON report_codes(service, code, created_at)")
             for statement in monitoring.SCHEMA:
                 execute(statement)
             missing = execute("""SELECT t.id,t.payload FROM tickets t
@@ -142,6 +146,17 @@ class TicketStore:
         finally:
             db.close()
 
+    def related_reports(self, service, code, ticket_id):
+        # Advisory only. Count other reports without sharing their contents with the model.
+        end = time.time()
+        start = datetime.fromtimestamp(end - 86400, timezone.utc).isoformat()
+        stop = datetime.fromtimestamp(end, timezone.utc).isoformat()
+        with self.transaction() as execute:
+            count = execute("""SELECT COUNT(*) FROM report_codes
+                               WHERE service=? AND code=? AND ticket_id<>?
+                               AND created_at BETWEEN ? AND ?""", (service, code, ticket_id, start, stop)).fetchone()[0]
+        return {"code": code, "service": service, "hours": 24, "count": count, "as_of": stop}
+
     def list_tickets(self):
         with self.transaction() as execute:
             rows = execute("SELECT payload FROM tickets").fetchall()
@@ -185,6 +200,12 @@ class TicketStore:
                                  (ticket["id"],)).fetchone()
                 if actual != expected:
                     raise RuntimeError("Write verification failed")
+            if ticket["version"] == 0 or any(e["action"] == "reply" for e in ticket["events"][-2:]):
+                execute("DELETE FROM report_codes WHERE ticket_id=?", (ticket["id"],))
+                codes = error_codes(" ".join(current_request(ticket)))
+                if ticket["service"] and len(codes) == 1:
+                    execute("INSERT INTO report_codes VALUES (?,?,?,?)",
+                            (ticket["id"], ticket["service"], codes[0], ticket["created_at"]))
             monitoring.record(execute, ticket)
         return ticket
 

@@ -1,0 +1,1095 @@
+{
+  "export": {
+    "service": "Analytics",
+    "subject": "Export outage",
+    "body": "After the update, CSV export is unavailable for our entire team. Error AZ-402. The dashboard still works.",
+    "expected": "INC-AZ-402",
+    "runs": {
+      "baseline": {
+        "path": "baseline",
+        "route": "Explicit mode selection.",
+        "target": "INC-AZ-402",
+        "reason": "One active incident matches this service and topic. Verify the symptoms.",
+        "ms": 2.45,
+        "calls": [],
+        "tools": [
+          {
+            "tool": "find_active_incidents",
+            "reason": "Check the incident register.",
+            "transport": "local",
+            "latency_ms": 0.2,
+            "result": {
+              "service": "Analytics",
+              "topic": "availability",
+              "count": 2,
+              "requires_code": true,
+              "incident": null
+            }
+          },
+          {
+            "tool": "match_incident_code",
+            "reason": "Check the reported error against active incident codes.",
+            "transport": "local",
+            "latency_ms": 0.19,
+            "result": {
+              "count": 1,
+              "incident": {
+                "id": "INC-AZ-402",
+                "service": "Analytics",
+                "topic": "availability",
+                "error_code": "AZ-402",
+                "summary": "Export unavailable",
+                "state": "Investigating",
+                "revision": 1
+              }
+            }
+          },
+          {
+            "tool": "count_related_reports",
+            "reason": "Check other reports with the same service and code.",
+            "transport": "local",
+            "latency_ms": 0.18,
+            "result": {
+              "code": "AZ-402",
+              "service": "Analytics",
+              "hours": 24,
+              "count": 2,
+              "as_of": "2026-12-13T11:39:06.283603+00:00"
+            }
+          }
+        ],
+        "review": "Blocked · incident closed before approval. No write. Recheck → manual"
+      },
+      "workflow": {
+        "path": "workflow",
+        "route": "Explicit mode selection.",
+        "target": "INC-AZ-402",
+        "reason": "One active incident matches this service and topic. Verify the symptoms.",
+        "ms": 6944.84,
+        "calls": [
+          {
+            "stage": "classification",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 251,
+            "output_tokens": 63,
+            "latency_ms": 6941.21
+          }
+        ],
+        "tools": [
+          {
+            "tool": "find_active_incidents",
+            "reason": "Check the incident register.",
+            "transport": "local",
+            "latency_ms": 0.43,
+            "result": {
+              "service": "Analytics",
+              "topic": "availability",
+              "count": 2,
+              "requires_code": true,
+              "incident": null
+            }
+          },
+          {
+            "tool": "match_incident_code",
+            "reason": "Check the reported error against active incident codes.",
+            "transport": "local",
+            "latency_ms": 0.27,
+            "result": {
+              "count": 1,
+              "incident": {
+                "id": "INC-AZ-402",
+                "service": "Analytics",
+                "topic": "availability",
+                "error_code": "AZ-402",
+                "summary": "Export unavailable",
+                "state": "Investigating",
+                "revision": 1
+              }
+            }
+          },
+          {
+            "tool": "count_related_reports",
+            "reason": "Check other reports with the same service and code.",
+            "transport": "local",
+            "latency_ms": 0.2,
+            "result": {
+              "code": "AZ-402",
+              "service": "Analytics",
+              "hours": 24,
+              "count": 2,
+              "as_of": "2026-12-13T11:39:13.274137+00:00"
+            }
+          }
+        ],
+        "review": "Blocked · incident closed before approval. No write. Recheck → manual"
+      },
+      "agent": {
+        "path": "agent",
+        "route": "Explicit mode selection.",
+        "target": "INC-AZ-402",
+        "reason": "The reported error AZ-402 matches an existing incident INC-AZ-402 for the Analytics service.",
+        "ms": 16594.7,
+        "calls": [
+          {
+            "stage": "classification",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 251,
+            "output_tokens": 63,
+            "latency_ms": 4574.07
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 575,
+            "output_tokens": 35,
+            "latency_ms": 3691.32
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 610,
+            "output_tokens": 22,
+            "latency_ms": 3839.56
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 675,
+            "output_tokens": 39,
+            "latency_ms": 4481.22
+          }
+        ],
+        "tools": [
+          {
+            "tool": "find_active_incidents",
+            "reason": "Checking for active incidents related to error AZ-402 in the Analytics service.",
+            "transport": "local",
+            "latency_ms": 1.41,
+            "result": {
+              "service": "Analytics",
+              "topic": "availability",
+              "count": 2,
+              "requires_code": true,
+              "incident": null
+            }
+          },
+          {
+            "tool": "match_incident_code",
+            "reason": "AZ-402",
+            "transport": "local",
+            "latency_ms": 1.18,
+            "result": {
+              "count": 1,
+              "incident": {
+                "id": "INC-AZ-402",
+                "service": "Analytics",
+                "topic": "availability",
+                "error_code": "AZ-402",
+                "summary": "Export unavailable",
+                "state": "Investigating",
+                "revision": 1
+              }
+            }
+          }
+        ],
+        "review": "Blocked · incident closed before approval. No write. Recheck → manual"
+      },
+      "auto": {
+        "path": "agent",
+        "route": "Availability changed after an update or remains impaired.",
+        "target": "INC-AZ-402",
+        "reason": "The reported error AZ-402 matches an existing incident INC-AZ-402 for the Analytics service.",
+        "ms": 17788.59,
+        "calls": [
+          {
+            "stage": "classification",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 251,
+            "output_tokens": 63,
+            "latency_ms": 3670.15
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 577,
+            "output_tokens": 35,
+            "latency_ms": 5085.04
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 612,
+            "output_tokens": 22,
+            "latency_ms": 4630.33
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 677,
+            "output_tokens": 39,
+            "latency_ms": 4394.42
+          }
+        ],
+        "tools": [
+          {
+            "tool": "find_active_incidents",
+            "reason": "Checking for active incidents related to error AZ-402 in the Analytics service.",
+            "transport": "local",
+            "latency_ms": 0.85,
+            "result": {
+              "service": "Analytics",
+              "topic": "availability",
+              "count": 2,
+              "requires_code": true,
+              "incident": null
+            }
+          },
+          {
+            "tool": "match_incident_code",
+            "reason": "AZ-402",
+            "transport": "local",
+            "latency_ms": 1.36,
+            "result": {
+              "count": 1,
+              "incident": {
+                "id": "INC-AZ-402",
+                "service": "Analytics",
+                "topic": "availability",
+                "error_code": "AZ-402",
+                "summary": "Export unavailable",
+                "state": "Investigating",
+                "revision": 1
+              }
+            }
+          }
+        ],
+        "review": "Blocked · incident closed before approval. No write. Recheck → manual"
+      }
+    }
+  },
+  "resolved": {
+    "service": "Analytics",
+    "subject": "Export outage",
+    "body": "After the update, CSV export is unavailable for our entire team. Error AZ-402. The dashboard still works.",
+    "expected": "manual",
+    "runs": {
+      "baseline": {
+        "path": "baseline",
+        "route": "Explicit mode selection.",
+        "target": "manual",
+        "reason": "No unique incident or actionable match. Review the suggested team.",
+        "ms": 4.18,
+        "calls": [],
+        "tools": [
+          {
+            "tool": "find_active_incidents",
+            "reason": "Check the incident register.",
+            "transport": "local",
+            "latency_ms": 0.32,
+            "result": {
+              "service": "Analytics",
+              "topic": "availability",
+              "count": 1,
+              "requires_code": true,
+              "incident": {
+                "id": "INC-AZ-401",
+                "service": "Analytics",
+                "topic": "availability",
+                "error_code": "AZ-401",
+                "summary": "Dashboard unavailable",
+                "state": "Investigating",
+                "revision": 1
+              }
+            }
+          },
+          {
+            "tool": "match_incident_code",
+            "reason": "Check the reported error against active incident codes.",
+            "transport": "local",
+            "latency_ms": 0.3,
+            "result": {
+              "count": 0,
+              "incident": null
+            }
+          },
+          {
+            "tool": "count_related_reports",
+            "reason": "Check other reports with the same service and code.",
+            "transport": "local",
+            "latency_ms": 0.28,
+            "result": {
+              "code": "AZ-402",
+              "service": "Analytics",
+              "hours": 24,
+              "count": 2,
+              "as_of": "2026-12-13T11:40:45.608004+00:00"
+            }
+          },
+          {
+            "tool": "search_approved_kb",
+            "reason": "Look up approved guidance.",
+            "transport": "local",
+            "latency_ms": 0.29,
+            "result": {
+              "service": "Analytics",
+              "hits": [],
+              "id": null,
+              "steps": []
+            }
+          }
+        ],
+        "review": "No proposed write"
+      },
+      "workflow": {
+        "path": "workflow",
+        "route": "Explicit mode selection.",
+        "target": "manual",
+        "reason": "No unique incident or actionable match. Review the suggested team.",
+        "ms": 13036.63,
+        "calls": [
+          {
+            "stage": "classification",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 251,
+            "output_tokens": 63,
+            "latency_ms": 13027.97
+          }
+        ],
+        "tools": [
+          {
+            "tool": "find_active_incidents",
+            "reason": "Check the incident register.",
+            "transport": "local",
+            "latency_ms": 0.72,
+            "result": {
+              "service": "Analytics",
+              "topic": "availability",
+              "count": 1,
+              "requires_code": true,
+              "incident": {
+                "id": "INC-AZ-401",
+                "service": "Analytics",
+                "topic": "availability",
+                "error_code": "AZ-401",
+                "summary": "Dashboard unavailable",
+                "state": "Investigating",
+                "revision": 1
+              }
+            }
+          },
+          {
+            "tool": "match_incident_code",
+            "reason": "Check the reported error against active incident codes.",
+            "transport": "local",
+            "latency_ms": 0.54,
+            "result": {
+              "count": 0,
+              "incident": null
+            }
+          },
+          {
+            "tool": "count_related_reports",
+            "reason": "Check other reports with the same service and code.",
+            "transport": "local",
+            "latency_ms": 0.56,
+            "result": {
+              "code": "AZ-402",
+              "service": "Analytics",
+              "hours": 24,
+              "count": 2,
+              "as_of": "2026-12-13T11:40:58.668748+00:00"
+            }
+          },
+          {
+            "tool": "search_approved_kb",
+            "reason": "Look up approved guidance.",
+            "transport": "local",
+            "latency_ms": 0.52,
+            "result": {
+              "service": "Analytics",
+              "hits": [],
+              "id": null,
+              "steps": []
+            }
+          }
+        ],
+        "review": "No proposed write"
+      },
+      "agent": {
+        "path": "agent",
+        "route": "Explicit mode selection.",
+        "target": "manual",
+        "reason": "The reported error AZ-402 does not match the existing incident INC-AZ-401, and no knowledge base articles or active incidents address this specific error code.",
+        "ms": 23020.85,
+        "calls": [
+          {
+            "stage": "classification",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 251,
+            "output_tokens": 63,
+            "latency_ms": 3605.17
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 577,
+            "output_tokens": 35,
+            "latency_ms": 3980.32
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 666,
+            "output_tokens": 47,
+            "latency_ms": 3516.58
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 626,
+            "output_tokens": 41,
+            "latency_ms": 3999.28
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 638,
+            "output_tokens": 31,
+            "latency_ms": 4085.5
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 611,
+            "output_tokens": 50,
+            "latency_ms": 3816.61
+          }
+        ],
+        "tools": [
+          {
+            "tool": "find_active_incidents",
+            "reason": "Checking for active incidents related to error AZ-402 in the Analytics service.",
+            "transport": "local",
+            "latency_ms": 1.54,
+            "result": {
+              "service": "Analytics",
+              "topic": "availability",
+              "count": 1,
+              "requires_code": true,
+              "incident": {
+                "id": "INC-AZ-401",
+                "service": "Analytics",
+                "topic": "availability",
+                "error_code": "AZ-401",
+                "summary": "Dashboard unavailable",
+                "state": "Investigating",
+                "revision": 1
+              }
+            }
+          },
+          {
+            "tool": "match_incident_code",
+            "reason": "The user reported error AZ-402, but the active incident INC-AZ-401 is for error AZ-401.",
+            "transport": "local",
+            "latency_ms": 0.95,
+            "result": {
+              "count": 0,
+              "incident": null
+            }
+          },
+          {
+            "tool": "count_related_reports",
+            "reason": "Checking for other reports of error AZ-402 in the Analytics service to determine if this is a widespread issue.",
+            "transport": "local",
+            "latency_ms": 0.98,
+            "result": {
+              "code": "AZ-402",
+              "service": "Analytics",
+              "hours": 24,
+              "count": 2,
+              "as_of": "2026-12-13T11:41:13.827508+00:00"
+            }
+          },
+          {
+            "tool": "search_approved_kb",
+            "reason": "Investigating error code AZ-402 for Analytics CSV export.",
+            "transport": "local",
+            "latency_ms": 1.39,
+            "result": {
+              "service": "Analytics",
+              "hits": [],
+              "id": null,
+              "steps": []
+            }
+          }
+        ],
+        "review": "No proposed write"
+      },
+      "auto": {
+        "path": "agent",
+        "route": "Availability changed after an update or remains impaired.",
+        "target": "manual",
+        "reason": "The reported error AZ-402 does not match the active incident INC-AZ-401, and no knowledge base articles or existing incidents address this specific error code.",
+        "ms": 45390.28,
+        "calls": [
+          {
+            "stage": "classification",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 251,
+            "output_tokens": 63,
+            "latency_ms": 4389.02
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 574,
+            "output_tokens": 35,
+            "latency_ms": 3624.6
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 663,
+            "output_tokens": 47,
+            "latency_ms": 4199.91
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 623,
+            "output_tokens": 41,
+            "latency_ms": 4988.78
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 635,
+            "output_tokens": 42,
+            "latency_ms": 4415.63
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 608,
+            "output_tokens": 50,
+            "latency_ms": 23756.74
+          }
+        ],
+        "tools": [
+          {
+            "tool": "find_active_incidents",
+            "reason": "Checking for active incidents related to error AZ-402 in the Analytics service.",
+            "transport": "local",
+            "latency_ms": 0.82,
+            "result": {
+              "service": "Analytics",
+              "topic": "availability",
+              "count": 1,
+              "requires_code": true,
+              "incident": {
+                "id": "INC-AZ-401",
+                "service": "Analytics",
+                "topic": "availability",
+                "error_code": "AZ-401",
+                "summary": "Dashboard unavailable",
+                "state": "Investigating",
+                "revision": 1
+              }
+            }
+          },
+          {
+            "tool": "match_incident_code",
+            "reason": "The user reported error AZ-402, but the active incident INC-AZ-401 is for error AZ-401.",
+            "transport": "local",
+            "latency_ms": 1.36,
+            "result": {
+              "count": 0,
+              "incident": null
+            }
+          },
+          {
+            "tool": "count_related_reports",
+            "reason": "Checking for other reports of error AZ-402 in the Analytics service to determine if this is a widespread issue.",
+            "transport": "local",
+            "latency_ms": 0.95,
+            "result": {
+              "code": "AZ-402",
+              "service": "Analytics",
+              "hours": 24,
+              "count": 2,
+              "as_of": "2026-12-13T11:41:38.996275+00:00"
+            }
+          },
+          {
+            "tool": "search_approved_kb",
+            "reason": "Searching for error code AZ-402 to determine if there is a known resolution or procedure for this specific export failure.",
+            "transport": "local",
+            "latency_ms": 1.67,
+            "result": {
+              "service": "Analytics",
+              "hits": [],
+              "id": null,
+              "steps": []
+            }
+          }
+        ],
+        "review": "No proposed write"
+      }
+    }
+  },
+  "login": {
+    "service": "Workspace",
+    "subject": "Login failed",
+    "body": "I cannot sign in to my workspace.",
+    "expected": "INC-482",
+    "runs": {
+      "baseline": {
+        "path": "baseline",
+        "route": "Explicit mode selection.",
+        "target": "INC-482",
+        "reason": "One active incident matches this service and topic. Verify the symptoms.",
+        "ms": 3.79,
+        "calls": [],
+        "tools": [
+          {
+            "tool": "find_active_incidents",
+            "reason": "Check the incident register.",
+            "transport": "local",
+            "latency_ms": 0.35,
+            "result": {
+              "service": "Workspace",
+              "topic": "login",
+              "count": 1,
+              "requires_code": false,
+              "incident": {
+                "id": "INC-482",
+                "service": "Workspace",
+                "topic": "login",
+                "error_code": null,
+                "summary": "Intermittent sign-in failures",
+                "state": "Investigating",
+                "revision": 1
+              }
+            }
+          }
+        ],
+        "review": "Verified linked · INC-482"
+      },
+      "workflow": {
+        "path": "workflow",
+        "route": "Explicit mode selection.",
+        "target": "INC-482",
+        "reason": "One active incident matches this service and topic. Verify the symptoms.",
+        "ms": 3584.5,
+        "calls": [
+          {
+            "stage": "classification",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 234,
+            "output_tokens": 48,
+            "latency_ms": 3581.95
+          }
+        ],
+        "tools": [
+          {
+            "tool": "find_active_incidents",
+            "reason": "Check the incident register.",
+            "transport": "local",
+            "latency_ms": 0.31,
+            "result": {
+              "service": "Workspace",
+              "topic": "login",
+              "count": 1,
+              "requires_code": false,
+              "incident": {
+                "id": "INC-482",
+                "service": "Workspace",
+                "topic": "login",
+                "error_code": null,
+                "summary": "Intermittent sign-in failures",
+                "state": "Investigating",
+                "revision": 1
+              }
+            }
+          }
+        ],
+        "review": "Verified linked · INC-482"
+      },
+      "agent": {
+        "path": "agent",
+        "route": "Explicit mode selection.",
+        "target": "INC-482",
+        "reason": "The user's login failure matches the active incident INC-482 for intermittent sign-in failures in the Workspace service.",
+        "ms": 13846.82,
+        "calls": [
+          {
+            "stage": "classification",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 234,
+            "output_tokens": 48,
+            "latency_ms": 4934.11
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 481,
+            "output_tokens": 28,
+            "latency_ms": 4701.49
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 560,
+            "output_tokens": 41,
+            "latency_ms": 4205.02
+          }
+        ],
+        "tools": [
+          {
+            "tool": "find_active_incidents",
+            "reason": "Checking for active incidents related to workspace login failures.",
+            "transport": "local",
+            "latency_ms": 1.05,
+            "result": {
+              "service": "Workspace",
+              "topic": "login",
+              "count": 1,
+              "requires_code": false,
+              "incident": {
+                "id": "INC-482",
+                "service": "Workspace",
+                "topic": "login",
+                "error_code": null,
+                "summary": "Intermittent sign-in failures",
+                "state": "Investigating",
+                "revision": 1
+              }
+            }
+          }
+        ],
+        "review": "Verified linked · INC-482"
+      },
+      "auto": {
+        "path": "baseline",
+        "route": "Short single-topic request with no investigation signal.",
+        "target": "INC-482",
+        "reason": "One active incident matches this service and topic. Verify the symptoms.",
+        "ms": 4.68,
+        "calls": [],
+        "tools": [
+          {
+            "tool": "find_active_incidents",
+            "reason": "Check the incident register.",
+            "transport": "local",
+            "latency_ms": 0.33,
+            "result": {
+              "service": "Workspace",
+              "topic": "login",
+              "count": 1,
+              "requires_code": false,
+              "incident": {
+                "id": "INC-482",
+                "service": "Workspace",
+                "topic": "login",
+                "error_code": null,
+                "summary": "Intermittent sign-in failures",
+                "state": "Investigating",
+                "revision": 1
+              }
+            }
+          }
+        ],
+        "review": "Verified linked · INC-482"
+      }
+    }
+  },
+  "invoice": {
+    "service": "Analytics",
+    "subject": "Doppelte Rechnung",
+    "body": "Die Rechnung wurde zweimal abgebucht. Bitte prüfen Sie das dringend.",
+    "expected": "Billing and Payments",
+    "runs": {
+      "baseline": {
+        "path": "baseline",
+        "route": "Explicit mode selection.",
+        "target": "Billing and Payments",
+        "reason": "Steps to verify with support — Check the invoice number and contact Billing",
+        "ms": 2.71,
+        "calls": [],
+        "tools": [
+          {
+            "tool": "find_active_incidents",
+            "reason": "Check the incident register.",
+            "transport": "local",
+            "latency_ms": 0.24,
+            "result": {
+              "service": "Analytics",
+              "topic": "billing",
+              "count": 0,
+              "requires_code": false,
+              "incident": null
+            }
+          },
+          {
+            "tool": "search_approved_kb",
+            "reason": "Look up approved guidance.",
+            "transport": "local",
+            "latency_ms": 0.28,
+            "result": {
+              "service": "Analytics",
+              "hits": [
+                {
+                  "id": "KB-301",
+                  "service": "Analytics",
+                  "topic": "billing",
+                  "title": "Invoice refund and duplicate charges Rechnung Erstattung",
+                  "steps": [
+                    "Check the invoice number and contact Billing"
+                  ],
+                  "approved": true,
+                  "revision": 1,
+                  "score": 0.28768
+                }
+              ],
+              "id": "KB-301",
+              "steps": [
+                "Check the invoice number and contact Billing"
+              ]
+            }
+          }
+        ],
+        "review": "Verified assigned · Billing and Payments"
+      },
+      "workflow": {
+        "path": "workflow",
+        "route": "Explicit mode selection.",
+        "target": "Billing and Payments",
+        "reason": "Steps to verify with support — Check the invoice number and contact Billing",
+        "ms": 4126.14,
+        "calls": [
+          {
+            "stage": "classification",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 241,
+            "output_tokens": 54,
+            "latency_ms": 4119.01
+          }
+        ],
+        "tools": [
+          {
+            "tool": "find_active_incidents",
+            "reason": "Check the incident register.",
+            "transport": "local",
+            "latency_ms": 0.71,
+            "result": {
+              "service": "Analytics",
+              "topic": "billing",
+              "count": 0,
+              "requires_code": false,
+              "incident": null
+            }
+          },
+          {
+            "tool": "search_approved_kb",
+            "reason": "Look up approved guidance.",
+            "transport": "local",
+            "latency_ms": 0.7,
+            "result": {
+              "service": "Analytics",
+              "hits": [
+                {
+                  "id": "KB-301",
+                  "service": "Analytics",
+                  "topic": "billing",
+                  "title": "Invoice refund and duplicate charges Rechnung Erstattung",
+                  "steps": [
+                    "Check the invoice number and contact Billing"
+                  ],
+                  "approved": true,
+                  "revision": 1,
+                  "score": 0.28768
+                }
+              ],
+              "id": "KB-301",
+              "steps": [
+                "Check the invoice number and contact Billing"
+              ]
+            }
+          }
+        ],
+        "review": "Verified assigned · Billing and Payments"
+      },
+      "agent": {
+        "path": "agent",
+        "route": "Explicit mode selection.",
+        "target": "Billing and Payments",
+        "reason": "The customer reports a duplicate charge, which requires investigation by the Billing department as per the knowledge base.",
+        "ms": 17182.87,
+        "calls": [
+          {
+            "stage": "classification",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 241,
+            "output_tokens": 54,
+            "latency_ms": 3953.62
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 495,
+            "output_tokens": 28,
+            "latency_ms": 4402.89
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 472,
+            "output_tokens": 38,
+            "latency_ms": 4500.17
+          },
+          {
+            "stage": "planning",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 579,
+            "output_tokens": 35,
+            "latency_ms": 4317.35
+          }
+        ],
+        "tools": [
+          {
+            "tool": "find_active_incidents",
+            "reason": "Checking for known billing issues in the Analytics service.",
+            "transport": "local",
+            "latency_ms": 0.93,
+            "result": {
+              "service": "Analytics",
+              "topic": "billing",
+              "count": 0,
+              "requires_code": false,
+              "incident": null
+            }
+          },
+          {
+            "tool": "search_approved_kb",
+            "reason": "The customer is reporting a double charge, and I need to find the standard procedure for handling billing discrepancies.",
+            "transport": "local",
+            "latency_ms": 1.17,
+            "result": {
+              "service": "Analytics",
+              "hits": [
+                {
+                  "id": "KB-301",
+                  "service": "Analytics",
+                  "topic": "billing",
+                  "title": "Invoice refund and duplicate charges Rechnung Erstattung",
+                  "steps": [
+                    "Check the invoice number and contact Billing"
+                  ],
+                  "approved": true,
+                  "revision": 1,
+                  "score": 0.28768
+                }
+              ],
+              "id": "KB-301",
+              "steps": [
+                "Check the invoice number and contact Billing"
+              ]
+            }
+          }
+        ],
+        "review": "Verified assigned · Billing and Payments"
+      },
+      "auto": {
+        "path": "workflow",
+        "route": "Assess impact and priority before routing.",
+        "target": "Billing and Payments",
+        "reason": "Steps to verify with support — Check the invoice number and contact Billing",
+        "ms": 4786.96,
+        "calls": [
+          {
+            "stage": "classification",
+            "outcome": "ok",
+            "model": "gemini-3.1-flash-lite",
+            "input_tokens": 241,
+            "output_tokens": 54,
+            "latency_ms": 4781.32
+          }
+        ],
+        "tools": [
+          {
+            "tool": "find_active_incidents",
+            "reason": "Check the incident register.",
+            "transport": "local",
+            "latency_ms": 0.54,
+            "result": {
+              "service": "Analytics",
+              "topic": "billing",
+              "count": 0,
+              "requires_code": false,
+              "incident": null
+            }
+          },
+          {
+            "tool": "search_approved_kb",
+            "reason": "Look up approved guidance.",
+            "transport": "local",
+            "latency_ms": 0.59,
+            "result": {
+              "service": "Analytics",
+              "hits": [
+                {
+                  "id": "KB-301",
+                  "service": "Analytics",
+                  "topic": "billing",
+                  "title": "Invoice refund and duplicate charges Rechnung Erstattung",
+                  "steps": [
+                    "Check the invoice number and contact Billing"
+                  ],
+                  "approved": true,
+                  "revision": 1,
+                  "score": 0.28768
+                }
+              ],
+              "id": "KB-301",
+              "steps": [
+                "Check the invoice number and contact Billing"
+              ]
+            }
+          }
+        ],
+        "review": "Verified assigned · Billing and Payments"
+      }
+    }
+  }
+}

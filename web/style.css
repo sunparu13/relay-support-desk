@@ -72,3 +72,5 @@ dialog .muted,dialog .primary{margin-top:18px}
 @media(max-width:850px){.monitor .stats{grid-template-columns:repeat(2,1fr)}.monitor .split{grid-template-columns:1fr}header{gap:10px}#mode{display:none}}
 
 .warning{margin:10px 0;padding:10px 12px;border-left:3px solid #cb811a;color:#744008;background:#fff2d6}
+#compare-all{margin-top:10px}
+@media(max-width:520px){header{flex-wrap:wrap;height:auto;padding:10px 12px}header .nav-link{font-size:12px}.brand svg{width:24px}.brand{gap:4px}header button.primary{padding:6px}}

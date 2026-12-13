@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relay · Support investigation playground</title>
+  <link rel="stylesheet" href="/demo/style.css">
+  <script src="/demo/app.js" defer></script>
+</head>
+<body>
+  <header><nav><strong><span>⇄</span> Relay</strong><a href="#evaluation">Evaluation</a>
+    <a href="https://github.com/sunparu13/relay-support-desk">Source ↗</a><a href="/">Live desk · sign in →</a></nav></header>
+  <main>
+    <div class="intro">
+      <small>SUPPORT INVESTIGATION &nbsp; / &nbsp; RECORDED PLAYGROUND</small>
+      <h1>Should we link this ticket to an outage?</h1>
+      <p>Inspect the evidence, compare four routing strategies and see what happens if an incident closes before approval.</p>
+    </div>
+    <div id="cases" class="choices" aria-label="Recorded scenarios"></div>
+    <section class="layout" aria-live="polite">
+      <div>
+        <article class="ticket">
+          <small id="product"></small><h2 id="subject">Loading recording…</h2>
+          <p id="message"></p><div id="context"></div>
+        </article>
+        <article><small>01 &nbsp; / &nbsp; COMPARE RUNS</small><h2>Same ticket, different paths</h2>
+          <p class="hint">Select a row to inspect its evidence. Timings cover the initial investigation only.</p>
+          <div class="grid headings"><span>Mode</span><span>Decision</span><span>LLM calls</span><span>Time</span></div>
+          <div id="runs"></div>
+        </article>
+      </div>
+      <article class="evidence">
+        <small>02 &nbsp; / &nbsp; INVESTIGATION</small><h2 id="path"></h2>
+        <p id="route"></p><ol id="tools"></ol>
+        <section class="decision"><small id="kind"></small><h2 id="target"></h2><p id="why"></p></section>
+        <button id="review" hidden>Reveal approval check →</button><p id="outcome" hidden></p>
+      </article>
+    </section>
+    <section id="evaluation">
+      <small>03 &nbsp; / &nbsp; EVALUATION</small><h2>What did these runs establish?</h2>
+      <p>These are real executions on synthetic tickets in isolated SQLite databases. No live customer data, model calls or writes occur on this page. Approval is simulated by the recording script.</p>
+      <div id="results"></div>
+      <p id="model"></p>
+      <p>Four selected scenarios can expose a failure, but cannot establish which strategy is best. A matching decision alone says nothing about evidence quality. Compare the tools used and inspect the approval result.</p>
+      <p>Separate offline routing benchmark · 5,654 held-out tickets · queue macro F1 of 0.352 for TF-IDF and 0.045 for majority voting. These scores measure historical routing, not incident resolution.</p>
+      <a href="https://github.com/sunparu13/relay-support-desk/blob/main/DATA.md">Dataset decisions & methodology ↗</a>
+    </section>
+  </main>
+</body>
+</html>

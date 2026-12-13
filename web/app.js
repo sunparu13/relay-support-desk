@@ -15,6 +15,9 @@ let data = {tickets: [], services: [], queues: []};
 let active, timer, requestKey;
 const escapeText = text => String(text ?? "").replace(/[&<>"']/g, char =>
   ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"})[char]);
+const serviceNames = {Workspace:"Workspace · sign-in & collaboration", Analytics:"Analytics · reports & exports"};
+const serviceOptions = choices => choices.map(q =>
+  `<option value="${escapeText(q)}">${escapeText(serviceNames[q] || q)}</option>`).join("");
 const options = choices => choices.map(q => `<option>${escapeText(q)}</option>`).join("");
 const badge = ticket => `<span class="badge ${ticket.status}">${labels[ticket.status]}</span>`;
 const date = value => new Date(value).toLocaleString([], {month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
@@ -60,6 +63,10 @@ function evidence(ticket) {
       return `<div class="log"><strong>Grafana MCP · ${escapeText(r.service)}</strong><p>${escapeText(reading)}</p></div>`;
     }
     if (r.status === "unavailable") return '<div class="log">Lookup failed · ' + escapeText(entry.tool) + '</div>';
+    if (entry.tool === "count_related_reports") {
+      return `<div class="log"><strong>${escapeText(r.code)} · ${r.count} other reports in 24h</strong>
+        <p>Same product and exact code. This count alone cannot confirm an outage.</p></div>`;
+    }
     if (entry.tool === "match_incident_code") {
       const match = r.incident ? r.incident.id + " · " + r.incident.error_code : "No unique verified match";
       return `<div class="log"><strong>Incident code</strong><p>${escapeText(match)}</p></div>`;
@@ -83,7 +90,7 @@ function evidence(ticket) {
 function renderDetail() {
   const ticket = data.tickets.find(t => t.id === active);
   if (!ticket) {
-    $("detail").innerHTML = '<div class="card">Select a ticket to review.</div>';
+    $("detail").innerHTML = '<div class="card"><h2>Investigate a support request</h2><p>Create a ticket or select one from the inbox. Check evidence before approving an assignment or incident link.</p><a class="nav-link" href="/demo">Explore recorded cases →</a></div>';
     return;
   }
   const done = Boolean(ticket.operation);
@@ -103,7 +110,7 @@ function renderDetail() {
   };
   const button = ([key,text], index) => `<button data-action="${key}" class="${index===0?'primary':''}">${text}</button>`;
   const service = ticket.status === "waiting_customer" ? `<label>Customer reply · affected service
-    <select id="service"><option value="">Choose service</option>${options(data.services)}</select></label>
+    <select id="service"><option value="">Choose service</option>${serviceOptions(data.services)}</select></label>
     <label>Customer message (optional, shared with the selected model)
       <textarea id="customer-message" maxlength="2000" rows="2"></textarea></label>` : "";
   const manual = ticket.status === "manual";
@@ -138,12 +145,13 @@ function renderDetail() {
       ${!done && !manual ? `<div id="assign" hidden>${assign}<div class="buttons">${button(["assign","Confirm reassignment"],0)}</div></div>` : ""}
     </div>
     <div class="card">
-      <details>
+      <details open>
         <summary>Compare modes on this ticket</summary>
         <p class="muted">Read-only runs use current evidence. Model-backed modes may send ticket text to the configured endpoint and incur costs. Results clear when you leave this ticket.</p>
         ${data.agent_available ? "" : `<p class="muted">${modelHelp}</p>`}
         <div class="buttons">${Object.entries(modes).map(([key,label]) =>
           `<button data-preview="${key}" ${key !== "baseline" && !data.agent_available ? "disabled" : ""}>${label}</button>`).join("")}</div>
+        <button id="compare-all" data-preview="all" ${!data.agent_available ? "disabled" : ""}>Compare all four · uses model quota</button>
         <div id="comparisons" aria-live="polite"></div>
       </details>
     </div>
@@ -162,11 +170,33 @@ function renderDetail() {
   $("detail").onclick = async event => {
     const mode = event.target.dataset.preview;
     if (mode) {
+      if (mode === "all") {
+        const panel = $("comparisons");
+        event.target.disabled = true;
+        panel.replaceChildren();
+        try {
+          for (const key of Object.keys(modes)) {
+            if ($("comparisons") !== panel) break;
+            await previewMode(key, panel);
+          }
+        } finally {
+          event.target.disabled = false;
+        }
+        return;
+      }
+      event.target.disabled = true;
+      try {
+        await previewMode(mode, $("comparisons"));
+      } finally {
+        event.target.disabled = false;
+      }
+      return;
+    }
+    async function previewMode(mode, panel) {
       const row = document.createElement("div");
       row.className = "log";
       row.textContent = modes[mode] + " · running…";
-      $("comparisons").append(row);
-      event.target.disabled = true;
+      panel.append(row);
       try {
         const result = await api("/api/tickets/" + ticket.id + "/preview", {mode, version:ticket.version});
         const tools = result.trace.map(entry => entry.tool).join(" → ");
@@ -174,10 +204,7 @@ function renderDetail() {
           result.model_calls.length + " LLM calls", result.latency_ms + " ms", tools, result.review_warning, result.note].filter(Boolean).join(" · ");
       } catch (error) {
         row.textContent = modes[mode] + " · " + error.message;
-      } finally {
-        event.target.disabled = false;
       }
-      return;
     }
     const action = event.target.dataset.action;
     if (!action) return;
@@ -218,7 +245,7 @@ async function refresh() {
     $("model-help").textContent = data.agent_available ? "" : modelHelp;
     $("model-help").hidden = data.agent_available;
     active = active || data.tickets[0]?.id;
-    $("new-service").innerHTML = '<option value="">Unknown</option>' + options(data.services);
+    $("new-service").innerHTML = '<option value="">Unknown · ask if needed</option>' + serviceOptions(data.services);
     renderInbox();
     renderDetail();
   } catch (error) {
@@ -248,7 +275,7 @@ $("new-mode").onchange = () => {
   $("mode-help").textContent = help[$("new-mode").value] + " A reviewer confirms all writes.";
 };
 $("new").onclick = () => {
-  $("new-mode").value = "baseline";
+  $("new-mode").value = data.agent_available ? "auto" : "baseline";
   $("new-mode").onchange();
   requestKey = crypto.randomUUID();
   $("form-error").textContent = "";
